@@ -9,7 +9,7 @@ const smooth = reduceMotion ? "auto" : "smooth";
 
 let status = null;
 let currentId = null;
-const view = { s: 1, tx: 0, ty: 0, w: 0, h: 0, fit: 1, bandH: 320 };
+const view = { s: 1, tx: 0, ty: 0, w: 0, h: 0, fit: 1, home: 1, bandH: 320 };
 const linesCache = new Map();
 
 function el(tag, attrs = {}, ...kids) {
@@ -172,6 +172,14 @@ function renderRoll() {
     ticks.append(svgEl("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: "2.2" }), label);
   }
   svg.replaceChildren(base, seams, sel, hov, ticks);
+  // crop the drawing box to the spiral itself: the roll is a flattened oval, not a circle
+  const bb = base.getBBox();
+  const tb = ticks.getBBox();
+  const x0 = Math.min(bb.x, tb.x) - 8;
+  const y0 = Math.min(bb.y, tb.y) - 8;
+  const x1 = Math.max(bb.x + bb.width, tb.x + tb.width) + 8;
+  const y1 = Math.max(bb.y + bb.height, tb.y + tb.height) + 8;
+  svg.setAttribute("viewBox", `${x0.toFixed(1)} ${y0.toFixed(1)} ${(x1 - x0).toFixed(1)} ${(y1 - y0).toFixed(1)}`);
 }
 
 function sectionForTurn(t) {
@@ -388,7 +396,9 @@ function renderFindings(s) {
 
 /* ---------------- progress table ---------------- */
 
+const COLS = ["Turns", "Their readable ink", "Raw X-ray", "Text lines we found", "Placed in 3D", "Agrees with human marks", "Independent check"];
 function td(text, cls) { return el("td", cls ? { class: cls } : {}, text); }
+function labelCells(tr) { [...tr.children].forEach((c, i) => c.setAttribute("data-label", COLS[i] || "")); return tr; }
 
 function renderTable() {
   const maxLen = Math.max(0.001, ...status.sections.map((s) => s.ours.line_length_m || 0));
@@ -419,17 +429,17 @@ function renderTable() {
         o.human_check && o.human_check.checked ? td(`${o.human_check.agree} of ${o.human_check.checked}`, "ours") : td("Not checked", "dim"),
         o.ct_check ? td("Not trustworthy yet", "dim") : td("Not yet", "dim")
       );
-      return tr;
+      return labelCells(tr);
     })
   );
   const t = status.totals;
   $("progress-table").tFoot.replaceChildren(
-    el("tr", {},
-      td("All", "turns"), td(""), td(""),
+    labelCells(el("tr", {},
+      td("All stretches", "turns"), td("", "blank"), td("", "blank"),
       td(`${fmt.format(t.lines)} lines, ${t.line_length_m} m`, "ours"),
       td(`${fmt.format(t.points)} points`, "ours"),
       td(t.human_checked ? `${t.human_agree} of ${t.human_checked}` : "None yet", "ours"),
-      td(`${t.proven_independently} proven`, "ours"))
+      td(`${t.proven_independently} proven`, "ours")))
   );
   renderRollLedger();
 }
@@ -482,15 +492,25 @@ const stages = bands.map((b) => b.querySelector(".stage"));
 
 function frameWidth() { return bands[0].clientWidth; }
 
+function isNarrow() { return frameWidth() < 700; }
+
 function layoutFrame(refit) {
   const W = frameWidth();
-  const maxH = Math.max(220, Math.round(innerHeight * 0.42));
-  const natural = view.w ? W * (view.h / view.w) : 320;
-  view.bandH = Math.round(Math.min(maxH, Math.max(150, natural)));
-  for (const b of bands) b.style.setProperty("--band-h", `${view.bandH}px`);
+  let H;
+  if (isNarrow()) {
+    H = Math.round(Math.min(340, Math.max(210, innerHeight * 0.34)));
+  } else {
+    const maxH = Math.max(220, Math.round(innerHeight * 0.42));
+    const natural = view.w ? W * (view.h / view.w) : 320;
+    H = Math.round(Math.min(maxH, Math.max(150, natural)));
+  }
+  view.bandH = H;
+  for (const b of bands) b.style.setProperty("--band-h", `${H}px`);
   const oldFit = view.fit;
-  view.fit = view.w ? Math.min(W / view.w, view.bandH / view.h) : 1;
-  view.s = refit ? view.fit : view.fit * (view.s / oldFit);
+  view.fit = view.w ? Math.min(W / view.w, H / view.h) : 1;        // whole stretch visible
+  view.home = view.w && isNarrow() ? H / view.h : view.fit;          // phones open filled to height
+  view.s = refit ? view.home : view.fit * (view.s / oldFit);
+  if (refit) view.tx = 0;
   apply();
 }
 
@@ -511,7 +531,7 @@ function apply() {
   const a = Math.max(0, -view.tx / (view.w * view.s));
   const b = Math.min(1, (W - view.tx) / (view.w * view.s));
   const zoom = Math.round((view.s / view.fit) * 100);
-  $("raw-br").textContent = zoom <= 101 ? "Whole stretch" : `${Math.round(a * 100)}% to ${Math.round(b * 100)}% of the stretch, ${zoom}%`;
+  $("raw-br").textContent = zoom <= 101 ? "Whole stretch" : `${Math.round(a * 100)}% to ${Math.round(b * 100)}% of the stretch`;
   const mini = $("minimap");
   const zoomed = view.s > view.fit * 1.03;
   mini.hidden = !zoomed || !$("mini-img").getAttribute("src");
@@ -543,20 +563,54 @@ function centreOn(fx, fy) {
 
 for (const band of bands) {
   let drag = null;
+  let pinch = null;
+  let lastTap = null;
+  const touches = new Map();
+  const local = (e) => { const r = band.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   band.addEventListener("pointerdown", (e) => {
     if (e.target.closest(".minimap")) return;
+    hideTip();
+    if (e.pointerType === "touch") {
+      touches.set(e.pointerId, local(e));
+      if (touches.size === 2) {
+        const [p, q] = [...touches.values()];
+        pinch = { d: Math.hypot(p.x - q.x, p.y - q.y) || 1, s: view.s, tx: view.tx, ty: view.ty, mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2 };
+        drag = null;
+        return;
+      }
+      const now = performance.now();
+      const pt = local(e);
+      if (lastTap && now - lastTap.t < 320 && Math.hypot(pt.x - lastTap.x, pt.y - lastTap.y) < 30) {
+        zoomAt(2, pt.x, pt.y);
+        lastTap = null;
+        return;
+      }
+      lastTap = { t: now, ...pt };
+    }
     drag = { x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty };
     band.setPointerCapture(e.pointerId);
     band.classList.add("dragging");
-    hideTip();
   });
   band.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch" && touches.has(e.pointerId)) touches.set(e.pointerId, local(e));
+    if (pinch && touches.size >= 2) {
+      const [p, q] = [...touches.values()];
+      const d = Math.hypot(p.x - q.x, p.y - q.y) || 1;
+      view.s = pinch.s; view.tx = pinch.tx; view.ty = pinch.ty;
+      zoomAt(d / pinch.d, pinch.mx, pinch.my);
+      return;
+    }
     if (!drag) return;
     view.tx = drag.tx + (e.clientX - drag.x);
     view.ty = drag.ty + (e.clientY - drag.y);
     apply();
   });
-  const end = () => { drag = null; band.classList.remove("dragging"); };
+  const end = (e) => {
+    touches.delete(e.pointerId);
+    if (touches.size < 2) pinch = null;
+    drag = null;
+    band.classList.remove("dragging");
+  };
   band.addEventListener("pointerup", end);
   band.addEventListener("pointercancel", end);
   band.addEventListener("wheel", (e) => {
@@ -590,6 +644,7 @@ for (const band of bands) {
       "-": () => zoomAt(1 / 1.5, W / 2, H / 2),
       "0": () => { view.s = view.fit; apply(); },
     };
+    // (keys only matter with a keyboard)
     if (keys[e.key]) { e.preventDefault(); keys[e.key](); }
   });
 }
