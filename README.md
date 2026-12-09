@@ -89,3 +89,9 @@ end-to-end export on a synthetic two-turn spiral mesh.
 `build_site.py` builds the local progress page in `site/` for every fetched
 generation (switch between them on the page); serve it with
 `python3 -m http.server 6767 --bind 127.0.0.1` in `site/`.
+
+## License
+
+Code: MIT, see [LICENSE](LICENSE). The results in `results/` and the figures
+in `docs/figures/` are derived from Vesuvius Challenge open data and stay
+under its license, CC BY-NC 4.0.
