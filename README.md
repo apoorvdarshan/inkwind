@@ -12,6 +12,7 @@ the CT with a counter that was first measured on the human winding labels.
 
 Run on both published spiral unrollings of PHerc. Paris. 4 (23 June and
 1 July 2026, windings 10–129). Results and method: [REPORT.md](REPORT.md).
+Browse the results: https://inkwind.apoorvdarshan.com
 
 ## Pipeline
 
@@ -86,9 +87,11 @@ end-to-end export on a synthetic two-turn spiral mesh.
 
 ## Site
 
-`build_site.py` builds the local progress page in `site/` for every fetched
-generation (switch between them on the page); serve it with
-`python3 -m http.server 6767 --bind 127.0.0.1` in `site/`.
+`build_site.py` builds the results page in `site/` for every fetched
+generation (switch between them on the page). Locally, serve it with
+`python3 -m http.server 6767 --bind 127.0.0.1` in `site/` (it then follows
+running work); `wrangler deploy` publishes it to
+https://inkwind.apoorvdarshan.com (Cloudflare, `wrangler.jsonc`).
 
 ## License
 

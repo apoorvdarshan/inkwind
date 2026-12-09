@@ -1,0 +1,12 @@
+{
+  // Static site: the progress page in site/, built by build_site.py.
+  // Deploy with `wrangler deploy` (serves https://inkwind.apoorvdarshan.com).
+  "name": "inkwind",
+  "compatibility_date": "2026-12-03",
+  "assets": {
+    "directory": "site"
+  },
+  "routes": [
+    { "pattern": "inkwind.apoorvdarshan.com", "custom_domain": true }
+  ]
+}

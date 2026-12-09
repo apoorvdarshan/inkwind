@@ -1,6 +1,7 @@
 "use strict";
 
 const POLL_MS = 20000;
+const LOCAL = ["localhost", "127.0.0.1", ""].includes(location.hostname);   // only the local copy follows running work
 const SVG_NS = "http://www.w3.org/2000/svg";
 const fmt = new Intl.NumberFormat("en-GB");
 const $ = (id) => document.getElementById(id);
@@ -71,7 +72,7 @@ async function load() {
     applyGen();
     if (changed) render();
   } catch (err) {
-    $("summary").textContent = `Could not read progress (${err.message}). Start the local server and reload.`;
+    $("summary").textContent = `Could not load the results (${err.message}). Try reloading the page.`;
   }
 }
 
@@ -107,7 +108,7 @@ function renderSummary() {
   const u = new Date(status.updated);
   $("updated").textContent =
     `Updated ${u.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} on ` +
-    `${u.toLocaleDateString([], { day: "numeric", month: "long" })}. The page refreshes itself every 20 seconds.`;
+    `${u.toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" })}.` + (LOCAL ? " The page refreshes itself every 20 seconds." : "");
 }
 
 /* our real traced lines on the opening film, drawn like china marker */
@@ -831,4 +832,4 @@ new ResizeObserver(() => layoutFrame(false)).observe(bands[0]);
 
 renderHeroMarks();
 load();
-setInterval(load, POLL_MS);
+if (LOCAL) setInterval(load, POLL_MS);
