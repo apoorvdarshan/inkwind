@@ -119,6 +119,7 @@ def main() -> None:
                 idx = run[a:b]
                 if len(idx) >= args.min_points:
                     strips.append({"line": k, "p": p[idx], "u": u[idx], "v": v[idx],
+                                   "rows": rows[idx], "cols": cols[idx],
                                    "prom": float(t["mean_prom"])})
 
     if not strips:
@@ -149,6 +150,12 @@ def main() -> None:
         }
     with open(f"{args.out_prefix}-same_windings.json", "w") as f:
         json.dump({"vc_pointcollections_json_version": "1", "collections": collections}, f)
+    # sidecar: each point's position on the mesh grid (row, col), in the same order,
+    # so checks can follow the fitted surface itself from any line point
+    with open(f"{args.out_prefix}-mesh_rc.json", "w") as f:
+        json.dump({"mesh_dir": str(args.mesh_dir), "collections": {
+            str(sid): [[round(float(r), 3), round(float(c), 3)] for r, c in zip(s["rows"], s["cols"])]
+            for sid, s in enumerate(strips, start=1)}}, f)
 
     steps = np.concatenate([np.linalg.norm(np.diff(s["p"], axis=0), axis=1) for s in strips])
     lens = [np.linalg.norm(np.diff(s["p"], axis=0), axis=1).sum() for s in strips]

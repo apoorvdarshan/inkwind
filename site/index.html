@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Semi+Condensed:wght@400;500;600&family=GFS+Didot&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=17">
+<link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
 <svg class="defs" aria-hidden="true" focusable="false">
@@ -24,6 +24,7 @@
     <li><a href="#roll">The roll</a></li>
     <li><a href="#lightbox">Lightbox</a></li>
     <li><a href="#progress">Progress</a></li>
+    <li><a href="#check">X-ray check</a></li>
     <li><a href="#notes">Notes</a></li>
   </ul>
   <div class="dimmer" role="radiogroup" aria-label="Appearance">
@@ -134,7 +135,7 @@
   <section id="progress" class="progress" aria-labelledby="ws-title">
     <div class="head">
       <h2 id="ws-title">Progress, stretch by stretch</h2>
-      <p class="note">A line only counts as proven once an independent check passes, and none has yet. Click a row to put that stretch on the lightbox.</p>
+      <p class="note">The last column says how often a program that reads only the X-ray agrees with our turn counts in that stretch. Click a row to put that stretch on the lightbox.</p>
     </div>
     <div class="table-wrap">
       <table id="progress-table">
@@ -146,13 +147,36 @@
             <th scope="col">Text lines we found</th>
             <th scope="col">Placed in 3D</th>
             <th scope="col">Agrees with human marks</th>
-            <th scope="col">Independent check</th>
+            <th scope="col">X-ray model agrees</th>
           </tr>
         </thead>
         <tbody></tbody>
         <tfoot></tfoot>
       </table>
     </div>
+  </section>
+
+  <section id="check" class="check" aria-labelledby="check-title" hidden>
+    <div class="head">
+      <h2 id="check-title">The X-ray check</h2>
+      <p class="note">Can a program that reads only the X-ray agree with our turn counts?</p>
+    </div>
+    <div class="check-grid">
+      <div class="check-text">
+        <p>In the inner turns a line of writing runs right around the roll, sometimes twice. Two points on it a whole turn apart must sit on neighbouring layers of papyrus. That is the claim our tool hands to the unrolling software.</p>
+        <p>To test it we use <i>lasagna</i>, a model the Vesuvius Challenge trained to read how the layers stack, straight from the X-ray. It never saw the ink, the writing or our lines. It lays one wave across each turn, and we count the waves between the two points.</p>
+        <p>We tested the model first on point pairs that people labelled by hand, then asked it about ours. People label where the layers are easy to see, so their score is a high bar. The fairer comparison is the unrolling's own claims at the same places as our points.</p>
+      </div>
+      <div class="check-scores">
+        <div class="bars" id="check-bars" role="list"></div>
+        <dl class="report" id="check-facts"></dl>
+      </div>
+    </div>
+    <div class="cards-head">
+      <h3>Look for yourself</h3>
+      <p class="note">Each card is a cut through the raw X-ray, stood on end so the layers run up and down. The yellow rings are the two points and the red line joins them. Each thin blue line is one turn by the model's count. Click a card to see it full size.</p>
+    </div>
+    <div class="cards" id="check-cards"></div>
   </section>
 
   <section id="notes" class="notes" aria-label="Context and notes">
@@ -183,6 +207,6 @@
 <footer>
   <p>Scans, films and photo: Vesuvius Challenge open data, licensed CC BY-NC 4.0. Red marks: our tool. This page runs only on this Mac and refreshes itself while work runs.</p>
 </footer>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

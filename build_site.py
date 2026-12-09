@@ -29,6 +29,9 @@ OUT = SITE / "data"
 WEB_REDUCE = 3            # ds8 -> ds24 for the web
 UM_PER_FULL_PX = 2.4      # full-resolution render pixel = 2.4 um on the papyrus
 LINE_RGBA = (91, 141, 239, 235)
+CT_REPORT = HOME / "work" / "lasagna-report.json"    # lasagna_report.py
+CT_TWINS = HOME / "work" / "lasagna-twins.json"      # fit_twins.py
+CARDS = OUT / "cards"                                # pair_cards.py writes here
 
 SCROLL = {
     "name": "PHerc. Paris. 4",
@@ -176,6 +179,63 @@ def hero_lines() -> None:
     dst.write_text(json.dumps({"w": HERO_W, "h": h, "lines": lines}, separators=(",", ":")))
 
 
+def ct_report() -> dict | None:
+    return json.loads(CT_REPORT.read_text()) if CT_REPORT.exists() else None
+
+
+_TWINS: dict | None = None
+
+
+def twin_stats() -> dict:
+    """Agreement per group (line, row_twin, random_twin), overall and per segment."""
+    global _TWINS
+    if _TWINS is None:
+        _TWINS = {"all": {}, "per_segment": {}}
+        if CT_TWINS.exists():
+            tw = json.loads(CT_TWINS.read_text())
+            v = tw.get("variant", "vote5_hilbert")
+            for g, rows in tw["groups"].items():
+                for key, sel in [("all", rows)] + [(seg, [r for r in rows if r.get("segment") == seg])
+                                                   for seg in sorted({r.get("segment") for r in rows})]:
+                    m = [r for r in sel if r.get(v) is not None]
+                    if not m:
+                        continue
+                    st = {"pairs": len(m), "agree": int(sum(round(r[v]) == r["k"] for r in m))}
+                    st["pct"] = round(100 * st["agree"] / st["pairs"], 1)
+                    if key == "all":
+                        _TWINS["all"][g] = st
+                    else:
+                        _TWINS["per_segment"].setdefault(key, {})[g] = st
+    return _TWINS
+
+
+def ct_summary() -> dict | None:
+    """Headline numbers of the CT check, its controls and the picture cards."""
+    rep = ct_report()
+    if not rep:
+        return None
+    h, o = rep["human"], rep["ours"]
+    out = {
+        "method": "lasagna layer phase (CT-only 3D U-Net), 5-line vote on the analytic-signal phase",
+        "variant": rep["variant"],
+        "human": {"pairs": h["pairs"], "agree": h["agree"], "pct": round(100 * h["agree"] / max(h["measured"], 1), 1),
+                  "collections": h["collections"], "by_k": h["by_k"]},
+        "ours": {"pairs": o["compared"], "agree": o["agree"], "pct": o["observed_pct"], "ci": o["observed_ci"],
+                 "expected_pct": o["expected_pct"], "expected_ci": o["expected_ci"],
+                 "difference_pts": o["difference_pts"], "difference_ci": o["difference_ci"],
+                 "lines": o["lines"], "by_k": o["by_k"]},
+    }
+    if twin_stats()["all"]:
+        out["twins"] = twin_stats()["all"]
+    cards = []
+    for idx in sorted(CARDS.glob("*.json")) if CARDS.exists() else []:
+        d = json.loads(idx.read_text())
+        for c in d["cards"]:
+            cards.append({**c, "src": f"data/cards/{c['file']}", "group": idx.stem, "estimate": c.get(d["variant"])})
+    out["cards"] = cards
+    return out
+
+
 def section_stats(seg: str) -> dict:
     s: dict = {}
     tracks = WORK / f"{seg}-tracks.json"
@@ -203,18 +263,14 @@ def section_stats(seg: str) -> dict:
     if val.exists():
         v = json.loads(val.read_text())
         s["human_check"] = {"checked": v.get("pairs_checked", 0), "agree": v.get("pairs_agree", 0)}
-    ct = WORK / f"{seg}-ct-check.json"
-    if ct.exists():
-        c = json.loads(ct.read_text())
-
-        def summ(rows, expect):
-            sn = [r for r in rows if r.get("snapped")]
-            return {"conclusive": len(sn), "as_expected": sum(1 for r in sn if r["between"] == expect),
-                    "inconclusive": len(rows) - len(sn)}
-
-        s["ct_check"] = {"one_turn": summ(c.get("one_turn", []), 0),
-                         "control_two_turns": summ(c.get("two_turns", []), 1),
-                         "trusted": False}
+    rep = ct_report()
+    if rep and seg in rep.get("per_segment", {}):
+        c = rep["per_segment"][seg]
+        s["ct_check"] = {"pairs": c["pairs"], "agree": c["agree"], "observed_pct": c["observed_pct"],
+                         "expected_pct": c["expected_pct"], "lines": c["lines"]}
+        rt = twin_stats()["per_segment"].get(seg, {}).get("row_twin")
+        if rt:
+            s["ct_check"]["row_twin"] = rt
     return s
 
 
@@ -273,7 +329,8 @@ def main() -> None:
         "points": sum(o.get("points", 0) for o in ours),
         "human_checked": sum(o.get("human_check", {}).get("checked", 0) for o in ours),
         "human_agree": sum(o.get("human_check", {}).get("agree", 0) for o in ours),
-        "proven_independently": 0,
+        "ct_pairs": sum(o.get("ct_check", {}).get("pairs", 0) for o in ours),
+        "ct_agree": sum(o.get("ct_check", {}).get("agree", 0) for o in ours),
     }
     status = {
         "updated": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -281,6 +338,7 @@ def main() -> None:
         "challenge": CHALLENGE,
         "sections": sections,
         "totals": totals,
+        "ct_check": ct_summary(),
         "log": log[-40:],
     }
     tmp = OUT / "status.json.tmp"

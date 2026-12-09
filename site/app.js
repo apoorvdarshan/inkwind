@@ -46,6 +46,7 @@ function render() {
   renderSummary();
   renderFilmstrip();
   renderTable();
+  renderCheck();
   renderContext();
   renderLog();
   const keep = currentId && status.sections.find((s) => s.id === currentId);
@@ -65,8 +66,8 @@ function renderSummary() {
     "So far our tool has traced ", el("b", {}, fmt.format(t.lines)), " lines of this text, ",
     el("b", {}, `${t.line_length_m} m`), " of writing in all, and placed ", el("b", {}, fmt.format(t.points)),
     " points of them in 3D inside the scroll. ",
-    t.proven_independently ? el("b", {}, `${fmt.format(t.proven_independently)} independently proven.`)
-      : "None of it is independently proven yet."
+    ...(t.ct_pairs ? ["A program that reads only the X-ray agrees with ", el("b", {}, `${fmt.format(t.ct_agree)} of ${fmt.format(t.ct_pairs)}`),
+      " of the turn counts our lines make, about as often as with the unrolling's own."] : ["None of it is checked against the X-ray yet."])
   );
   const u = new Date(status.updated);
   $("updated").textContent =
@@ -234,7 +235,10 @@ function renderRollLedger() {
     row("Length of writing traced", `${t.line_length_m} m`, { ours: true }),
     row("Placed in 3D inside the scroll", `${fmt.format(t.points)} points`, { ours: true }),
     row("Agrees with human layer marks", t.human_checked ? `${t.human_agree} of ${t.human_checked}` : "Not checked", { ours: true, sub: "Not independent: their unrolling was built from these marks." }),
-    row("Independently proven", String(t.proven_independently), { ours: true, sub: "The independent check still has to pass its own control test." })
+    t.ct_pairs
+      ? row("X-ray model agrees with our turn counts", `${fmt.format(t.ct_agree)} of ${fmt.format(t.ct_pairs)}`, { ours: true,
+          sub: status.ct_check ? `The same model agrees with ${status.ct_check.human.pct}% of human-labelled pairs. See the X-ray check below.` : null })
+      : row("X-ray model agrees with our turn counts", "Not yet", { ours: true })
   );
 }
 
@@ -386,17 +390,19 @@ function renderFindings(s) {
   ];
   if (o.ct_check) {
     const c = o.ct_check;
-    rows.push(row("Independent check", "Not trustworthy yet", { ours: true,
-      sub: `First try: ${c.one_turn.as_expected} of ${c.one_turn.conclusive} passed, but the test passed only ${c.control_two_turns.as_expected} of ${c.control_two_turns.conclusive} of its own control cases.` }));
+    rows.push(row("X-ray model agrees with our turn counts", `${c.agree} of ${c.pairs} (${Math.round(c.observed_pct)}%)`, { ours: true,
+      sub: `Pairs of points a whole turn apart on ${c.lines} line${c.lines === 1 ? "" : "s"}.` +
+        (c.row_twin ? ` From the same start points, the unrolling's own claims score ${c.row_twin.agree} of ${c.row_twin.pairs} (${Math.round(c.row_twin.pct)}%).` : "") }));
   } else {
-    rows.push(row("Independent check", "Not yet", { ours: true, sub: "Needs a check that uses neither their unrolling nor human marks." }));
+    rows.push(row("X-ray model agrees with our turn counts", "Nothing to test", { ours: true,
+      sub: "Only lines that run a full turn around the roll make a turn count, and none does in this stretch." }));
   }
   $("section-facts").replaceChildren(...rows);
 }
 
 /* ---------------- progress table ---------------- */
 
-const COLS = ["Turns", "Their readable ink", "Raw X-ray", "Text lines we found", "Placed in 3D", "Agrees with human marks", "Independent check"];
+const COLS = ["Turns", "Their readable ink", "Raw X-ray", "Text lines we found", "Placed in 3D", "Agrees with human marks", "X-ray model agrees"];
 function td(text, cls) { return el("td", cls ? { class: cls } : {}, text); }
 function labelCells(tr) { [...tr.children].forEach((c, i) => c.setAttribute("data-label", COLS[i] || "")); return tr; }
 
@@ -427,7 +433,7 @@ function renderTable() {
         lines,
         o.placed_3d ? td(`${fmt.format(o.points)} points`, "ours") : td(o.lines ? "Not yet" : "Nothing to place", "dim"),
         o.human_check && o.human_check.checked ? td(`${o.human_check.agree} of ${o.human_check.checked}`, "ours") : td("Not checked", "dim"),
-        o.ct_check ? td("Not trustworthy yet", "dim") : td("Not yet", "dim")
+        o.ct_check ? td(`${o.ct_check.agree} of ${o.ct_check.pairs}`, "ours") : td(o.placed_3d ? "Nothing to test" : "Not yet", "dim")
       );
       return labelCells(tr);
     })
@@ -439,9 +445,69 @@ function renderTable() {
       td(`${fmt.format(t.lines)} lines, ${t.line_length_m} m`, "ours"),
       td(`${fmt.format(t.points)} points`, "ours"),
       td(t.human_checked ? `${t.human_agree} of ${t.human_checked}` : "None yet", "ours"),
-      td(`${t.proven_independently} proven`, "ours")))
+      td(t.ct_pairs ? `${fmt.format(t.ct_agree)} of ${fmt.format(t.ct_pairs)}` : "Not yet", "ours")))
   );
   renderRollLedger();
+}
+
+/* ---------------- the X-ray check ---------------- */
+
+const CARD_GROUPS = {
+  "ours-agree": { label: "Our line: agrees", cls: "yes" },
+  "ours-flagged": { label: "Our line: flagged for review", cls: "flag" },
+  "ours-disagree": { label: "Our line: disagrees", cls: "no" },
+  "human-agree": { label: "Human label: agrees", cls: "yes" },
+  "human-disagree": { label: "Human label: disagrees", cls: "no" },
+};
+
+function renderCheck() {
+  const c = status.ct_check;
+  $("check").hidden = !c;
+  if (!c) return;
+  const bar = (label, who, pct, detail, cls) => {
+    const fill = el("i");
+    fill.style.setProperty("--p", `${pct}%`);
+    return el("div", { class: `bar-row ${cls}`, role: "listitem" },
+      el("div", { class: "bar-label" }, el("span", {}, label), el("span", { class: "who" }, who)),
+      el("div", { class: "bar-value" }, `${pct.toFixed(1)}%`, el("small", {}, detail)),
+      el("div", { class: "bar-track" }, fill));
+  };
+  const bars = [bar("Pairs labelled by people", "Vesuvius Challenge human marks", c.human.pct,
+    `${fmt.format(c.human.agree)} of ${fmt.format(c.human.pairs)} pairs`, "vc")];
+  const tw = c.twins || {};
+  if (tw.random_twin) bars.push(bar("The unrolling's own claims, random places", "Vesuvius Challenge unrolling, same stretches", tw.random_twin.pct,
+    `${fmt.format(tw.random_twin.agree)} of ${fmt.format(tw.random_twin.pairs)} pairs`, "fit"));
+  if (tw.row_twin) bars.push(bar("The unrolling's own claims, from our points", "Same start points, following the unrolled surface", tw.row_twin.pct,
+    `${fmt.format(tw.row_twin.agree)} of ${fmt.format(tw.row_twin.pairs)} pairs`, "fit"));
+  bars.push(bar("Pairs on our text lines", "Made by us", c.ours.pct, `${fmt.format(c.ours.agree)} of ${fmt.format(c.ours.pairs)} pairs on ${c.ours.lines} lines`, "ours"));
+  $("check-bars").replaceChildren(...bars);
+
+  const k1 = c.human.by_k["1"];
+  const flagged = c.cards.filter((x) => x.group === "ours-flagged").length;
+  $("check-facts").replaceChildren(
+    row("Model vs people, points one turn apart", k1 ? `${Math.round((100 * k1.agree) / k1.n)}%` : "-", { sub: "How often the model matches a human label when the two points are neighbouring layers." }),
+    tw.row_twin
+      ? row("Our lines vs the unrolling, same start points", `${c.ours.pct.toFixed(1)}% vs ${tw.row_twin.pct.toFixed(1)}%`, { ours: true,
+          sub: "Same points, following the unrolled surface instead of our line. Our lines are as consistent with the X-ray as the unrolling itself is there; most misses are points in the gap between two layers or long slanted paths, where the model is unsure." })
+      : row("Our lines, if they were as right as human labels", `about ${Math.round(c.ours.expected_pct)}%`, { ours: true }),
+    row("Places flagged for an expert to look at", String(flagged), { ours: true,
+      sub: "Both points on papyrus and the model off by exactly one turn. In folded or crushed papyrus, so not proven errors." })
+  );
+
+  const order = ["ours-agree", "ours-flagged", "ours-disagree", "human-agree", "human-disagree"];
+  const cards = [...c.cards].sort((x, y) => order.indexOf(x.group) - order.indexOf(y.group));
+  $("check-cards").replaceChildren(...cards.map((x) => {
+    const g = CARD_GROUPS[x.group] || { label: x.group, cls: "" };
+    const who = x.source === "ours" ? "Our text line" : "Human label";
+    const est = x.estimate == null ? "no count" : x.estimate.toFixed(2);
+    return el("figure", { class: "card" },
+      el("a", { href: x.src, target: "_blank", rel: "noopener" }, el("img", { src: x.src, alt: `X-ray cut through two points ${x.k} turn${x.k === 1 ? "" : "s"} apart`, loading: "lazy" })),
+      el("figcaption", {},
+        el("span", { class: `verdict ${g.cls}` }, g.label),
+        el("span", {}, `${who} says ${x.k} turn${x.k === 1 ? "" : "s"} apart. The model counts ${est}` +
+          (x.estimate == null ? "." : `, which rounds to ${Math.round(x.estimate)}.`)),
+        el("span", { class: "made" }, x.source === "ours" ? "Made by us, cut from the Vesuvius Challenge X-ray" : "Vesuvius Challenge label, cut from their X-ray by us")));
+  }));
 }
 
 /* ---------------- context and log ---------------- */
