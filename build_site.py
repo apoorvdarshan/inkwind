@@ -111,9 +111,11 @@ def section_stats(seg: str) -> dict:
     pcl = WORK / f"{seg}-inkwind-same_windings.json"
     if pcl.exists():
         d = json.loads(pcl.read_text())
-        s["placed_3d"] = True
-        s["strips"] = len(d["collections"])
-        s["points"] = sum(len(c["points"]) for c in d["collections"].values())
+        n_points = sum(len(c["points"]) for c in d["collections"].values())
+        if n_points:
+            s["placed_3d"] = True
+            s["strips"] = len(d["collections"])
+            s["points"] = n_points
     stats = WORK / f"{seg}-inkwind-stats.json"
     if stats.exists():
         st = json.loads(stats.read_text())

@@ -121,6 +121,16 @@ def main() -> None:
                     strips.append({"line": k, "p": p[idx], "u": u[idx], "v": v[idx],
                                    "prom": float(t["mean_prom"])})
 
+    if not strips:
+        print("no strips: nothing to export")
+        for suffix in ("-same_windings.json", "-stats.json", "-validation.json"):
+            try:
+                import os
+                os.remove(f"{args.out_prefix}{suffix}")
+            except FileNotFoundError:
+                pass
+        return
+
     collections = {}
     now_ms = int(time.time() * 1000)
     pid = 1
