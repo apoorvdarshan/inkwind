@@ -98,6 +98,28 @@ def lines_overlay(tracks_path: Path, dst: Path, size: tuple[int, int]) -> None:
     im.save(dst, "PNG", optimize=True)
 
 
+def lines_json(tracks_path: Path, dst: Path, size: tuple[int, int]) -> None:
+    """Text lines as simplified polylines in web-image pixels, for a crisp
+    vector overlay that stays sharp at any zoom."""
+    if not tracks_path.exists() or not newer(tracks_path, dst):
+        return
+    tr = json.loads(tracks_path.read_text())
+    k = tr["ds"] / WEB_REDUCE
+    cm_per_work_px = 8 * tr["ds"] * UM_PER_FULL_PX * 1e-4
+    lines = []
+    for i, t in enumerate(tr["tracks"], start=1):
+        u = np.asarray(t["u"], float)
+        v = np.asarray(t["v"], float)
+        step = max(1, len(u) // 90)
+        idx = list(range(0, len(u), step))
+        if idx[-1] != len(u) - 1:
+            idx.append(len(u) - 1)
+        pts = [[round(float(u[j] * k), 1), round(float(v[j] * k), 1)] for j in idx]
+        lines.append({"id": i, "pts": pts, "len_cm": round(float((u[-1] - u[0]) * cm_per_work_px), 1)})
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text(json.dumps({"w": size[0], "h": size[1], "lines": lines}, separators=(",", ":")))
+
+
 def section_stats(seg: str) -> dict:
     s: dict = {}
     tracks = WORK / f"{seg}-tracks.json"
@@ -164,7 +186,7 @@ def main() -> None:
         ink = web_image(DATA / seg / "ink-2.4um-ds8.jpg", base / "ink.jpg")
         size = ink or raw
         if size and ink:
-            lines_overlay(WORK / f"{seg}-tracks.json", base / "lines.png", size)
+            lines_json(WORK / f"{seg}-tracks.json", base / "lines.json", size)
         sections.append({
             "id": sid,
             "turns": [int(m.group(1)), int(m.group(2))],
@@ -173,7 +195,7 @@ def main() -> None:
             "images": {
                 "raw": f"data/sections/{sid}/raw.jpg" if raw else None,
                 "ink": f"data/sections/{sid}/ink.jpg" if ink else None,
-                "lines": f"data/sections/{sid}/lines.png" if (base / "lines.png").exists() else None,
+                "lines": f"data/sections/{sid}/lines.json" if (base / "lines.json").exists() else None,
             },
             "ours": section_stats(seg),
         })
