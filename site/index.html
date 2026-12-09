@@ -3,90 +3,111 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PHerc. Paris. 4: reading progress</title>
+<title>PHerc. Paris. 4 on the lightbox</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=GFS+Didot&family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=6">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=GFS+Didot&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
-<header class="hero">
-  <div class="hero-media">
-    <img src="data/hero-photo.jpg" alt="PHerc. Paris. 4, a crushed roll of charcoal-black papyrus about the length of a forearm">
-    <div class="hero-copy">
-      <h1>PHerc. Paris. 4</h1>
-      <p class="lede">Scroll 1 from the Villa of the Papyri in Herculaneum. Vesuvius buried it in 79&nbsp;AD and turned it to charcoal. Nobody can open it, so it is being read from X-ray scans.</p>
-    </div>
-    <span class="tag tag-vc photo-credit">Photo: Vesuvius Challenge</span>
-  </div>
+<svg class="defs" aria-hidden="true" focusable="false">
+  <filter id="wax" x="-10%" y="-30%" width="120%" height="160%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
 
-  <figure class="inside">
-    <div class="inside-text"><img src="data/hero-text.jpg" alt="Several lines of Greek capital letters, white on black, recovered from inside the scroll"></div>
-    <figcaption><span class="tag tag-vc">Inside it: Greek text recovered by the Vesuvius Challenge's ink model, from turns 10 to 27</span></figcaption>
+<header class="top">
+  <div class="title">
+    <h1>PHerc. Paris.&nbsp;4</h1>
+    <p class="lede">Scroll&nbsp;1 from the Villa of the Papyri at Herculaneum. Charred by Vesuvius in 79&nbsp;AD and never opened. Everything on this page is read from X-ray scans of it.</p>
+  </div>
+  <figure class="plate">
+    <img src="data/hero-photo.jpg" alt="PHerc. Paris. 4, a crushed roll of charcoal-black papyrus">
+    <figcaption>The scroll itself. Photo by the Vesuvius Challenge.</figcaption>
   </figure>
-
-  <div class="hero-foot">
-    <p class="summary" id="summary">Loading progress…</p>
-    <ul class="key" aria-label="Colour key">
-      <li class="tag tag-vc">Made by the Vesuvius Challenge</li>
-      <li class="tag tag-raw">Raw scan data</li>
-      <li class="tag tag-ours">Made by us</li>
-    </ul>
-  </div>
 </header>
 
+<section class="opening" aria-label="Text from inside the scroll">
+  <figure class="film film-wide">
+    <div class="film-image" id="hero-film">
+      <img src="data/hero-text.jpg" alt="Lines of Greek capital letters, white on black, recovered from inside the scroll">
+      <svg class="marks" id="hero-marks" aria-hidden="true"></svg>
+    </div>
+    <figcaption class="edge">
+      <span>Inside the scroll, turns 10 to 27</span>
+      <span>Ink found by the Vesuvius Challenge's model</span>
+      <span class="red">Red lines traced by our tool</span>
+    </figcaption>
+  </figure>
+  <div class="opening-text">
+    <p class="summary" id="summary">Loading progress…</p>
+    <p class="key"><span class="chip film-chip" aria-hidden="true"></span>The black films are made by the Vesuvius Challenge from their scans. <span class="chip marker-chip" aria-hidden="true"></span><span class="red">Everything in red is made by us.</span></p>
+  </div>
+</section>
+
 <main>
-  <section class="block" id="viewer-block" aria-labelledby="viewer-title">
-    <div class="block-head">
-      <h2 id="viewer-title">The unrolled scroll</h2>
-      <p class="note">All 130 turns, unrolled by computer into one long sheet and published in 28 stretches. Pick a stretch on the ribbon. Raw X-ray on top, readable ink below; both move together.</p>
+  <section class="sheet" aria-labelledby="sheet-title">
+    <div class="head">
+      <h2 id="sheet-title">Every stretch of the unrolled scroll</h2>
+      <p class="note">All 130 turns, unrolled by computer and published as 28 stretches, from the centre of the roll outwards. Red numbers are the text lines our tool found in each. Pick a frame to put it on the lightbox below.</p>
     </div>
-
-    <div class="ribbon-wrap">
-      <div class="ribbon" id="ribbon" role="group" aria-label="Stretches of the unrolled scroll, centre of the roll on the left"></div>
-      <div class="ribbon-scale" id="ribbon-scale" aria-hidden="true"></div>
-      <p class="ribbon-key"><span>Centre of the roll</span><span>Blue shows how much text our tool found</span><span>Outer turns</span></p>
-    </div>
-
-    <h3 class="stretch-title" id="stretch-title"></h3>
-
-    <figure class="frame" id="frame">
-      <div class="band" id="band-raw" tabindex="0" aria-label="Raw X-ray of the unrolled surface. Arrow keys move, plus and minus zoom, zero fits.">
-        <div class="stage"><img id="img-raw" alt="" draggable="false"></div>
-        <div class="band-label"><span class="band-name">Raw X-ray</span><span class="tag tag-raw">Raw scan, rendered by the Vesuvius Challenge</span></div>
-        <p class="empty" id="empty-raw" hidden></p>
-      </div>
-      <div class="band" id="band-ink" tabindex="0" aria-label="Readable ink found by the Vesuvius Challenge's model, with the text lines our tool found. Arrow keys move, plus and minus zoom, zero fits.">
-        <div class="stage">
-          <img id="img-ink" alt="" draggable="false">
-          <svg id="lines-svg" class="lines" aria-hidden="true"></svg>
-        </div>
-        <div class="band-label"><span class="band-name">Readable ink</span><span class="tag tag-vc">Made by the Vesuvius Challenge</span><span class="tag tag-ours" id="lines-label">Text lines: ours</span></div>
-        <p class="empty" id="empty-ink" hidden></p>
-        <button type="button" class="minimap" id="minimap" aria-label="Overview of this stretch. Click to move there." hidden>
-          <img id="mini-img" alt="" draggable="false"><span class="mini-window" id="mini-window"></span>
-        </button>
-      </div>
-    </figure>
-
-    <div class="tools">
-      <label class="toggle"><input type="checkbox" id="show-lines" checked><span>Show the text lines our tool found</span></label>
-      <span class="where" id="where" aria-live="polite"></span>
-      <div class="zoom" role="group" aria-label="Zoom">
-        <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
-        <button type="button" id="zoom-fit">Fit</button>
-        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
-      </div>
-    </div>
-    <p class="hint">Drag or swipe sideways to move along the stretch. Pinch, the buttons or double-click to zoom. Hover a blue line to see its length.</p>
-
-    <dl class="facts" id="section-facts"></dl>
+    <ol class="contact" id="contact"></ol>
   </section>
 
-  <section class="block" aria-labelledby="progress-title">
-    <div class="block-head">
-      <h2 id="progress-title">Our progress, stretch by stretch</h2>
-      <p class="note">What our tool has done for each stretch. A line only counts as proven once an independent check passes, and none has yet. Click a row to open that stretch.</p>
+  <section class="bench" aria-labelledby="stretch-title">
+    <div class="head">
+      <h2 id="stretch-title">Turns 10 to 27</h2>
+      <p class="note">Raw X-ray on top, readable ink below, moving together.</p>
+    </div>
+    <div class="films" id="frame">
+      <figure class="film">
+        <div class="band" id="band-raw" tabindex="0" aria-label="Raw X-ray of the unrolled surface. Arrow keys move, plus and minus zoom, zero fits.">
+          <div class="stage"><img id="img-raw" alt="" draggable="false"></div>
+          <span class="corner tl">Raw X-ray of the unrolled surface</span>
+          <span class="corner tr" id="raw-tr"></span>
+          <span class="corner bl">Raw scan, rendered by the Vesuvius Challenge</span>
+          <span class="corner br" id="raw-br"></span>
+          <p class="empty" id="empty-raw" hidden></p>
+        </div>
+      </figure>
+      <figure class="film">
+        <div class="band" id="band-ink" tabindex="0" aria-label="Readable ink with the text lines our tool traced. Arrow keys move, plus and minus zoom, zero fits.">
+          <div class="stage">
+            <img id="img-ink" alt="" draggable="false">
+            <svg id="lines-svg" class="lines" aria-hidden="true"></svg>
+          </div>
+          <span class="corner tl">Readable ink</span>
+          <span class="corner tr red" id="ink-tr"></span>
+          <span class="corner bl">Ink found by the Vesuvius Challenge's model</span>
+          <p class="empty" id="empty-ink" hidden></p>
+          <button type="button" class="minimap" id="minimap" aria-label="Overview of this stretch. Click to move there." hidden>
+            <img id="mini-img" alt="" draggable="false"><span class="mini-window" id="mini-window"></span>
+          </button>
+        </div>
+      </figure>
+    </div>
+
+    <div class="tools">
+      <label class="toggle"><input type="checkbox" id="show-lines" checked><span>Show our red lines</span></label>
+      <span class="hint">Drag or swipe sideways to move. Pinch, double-click or the buttons to zoom. Hover a red line to see its length.</span>
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button type="button" id="zoom-out">Zoom out</button>
+        <button type="button" id="zoom-fit">Fit</button>
+        <button type="button" id="zoom-in">Zoom in</button>
+      </div>
+    </div>
+
+    <div class="findings">
+      <h3>What our tool found in this stretch</h3>
+      <dl class="report" id="section-facts"></dl>
+    </div>
+  </section>
+
+  <section class="worksheet" aria-labelledby="ws-title">
+    <div class="head">
+      <h2 id="ws-title">All stretches</h2>
+      <p class="note">A line only counts as proven once an independent check passes, and none has yet. Click a row to put that stretch on the lightbox.</p>
     </div>
     <div class="table-wrap">
       <table id="progress-table">
@@ -107,21 +128,21 @@
     </div>
   </section>
 
-  <section class="block two" aria-label="The challenge and this scroll">
+  <section class="context" aria-label="The challenge and this scroll">
     <div>
       <h2>The whole challenge</h2>
-      <dl class="facts compact" id="challenge-facts"></dl>
+      <dl class="report" id="challenge-facts"></dl>
       <p class="source" id="challenge-source"></p>
     </div>
     <div>
       <h2>Scroll 1 so far</h2>
-      <dl class="facts compact" id="scroll-facts"></dl>
+      <dl class="report" id="scroll-facts"></dl>
       <p class="source" id="scroll-source"></p>
     </div>
   </section>
 
-  <section class="block" aria-labelledby="log-title">
-    <div class="block-head">
+  <section class="notes" aria-labelledby="log-title">
+    <div class="head">
       <h2 id="log-title">What we have done</h2>
       <p class="note" id="updated" aria-live="polite"></p>
     </div>
@@ -132,8 +153,8 @@
 <div class="line-tip" id="line-tip" role="status" hidden></div>
 
 <footer>
-  <p>Scan data and images: Vesuvius Challenge open data, licensed CC BY-NC 4.0. This page runs only on this Mac and refreshes itself while work runs.</p>
+  <p>Scans, films and photo: Vesuvius Challenge open data, licensed CC BY-NC 4.0. Red marks: our tool. This page runs only on this Mac and refreshes itself while work runs.</p>
 </footer>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

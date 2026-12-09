@@ -120,6 +120,51 @@ def lines_json(tracks_path: Path, dst: Path, size: tuple[int, int]) -> None:
     dst.write_text(json.dumps({"w": size[0], "h": size[1], "lines": lines}, separators=(",", ":")))
 
 
+def thumb(src: Path, dst: Path, width: int = 420) -> bool:
+    """Small frame for the contact sheet."""
+    if not src.exists():
+        return False
+    if newer(src, dst):
+        try:
+            im = Image.open(src).convert("L")
+        except OSError:
+            return False
+        im = im.resize((width, max(1, round(im.height * width / im.width))), Image.LANCZOS)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        im.save(dst, "JPEG", quality=82, optimize=True)
+    return dst.exists()
+
+
+HERO_SEG = "20260623141924-w010-027"
+HERO_CROP = (2600, 250, 8900, 1700)   # ds8 pixels of the hero text band
+HERO_W = 2400
+
+
+def hero_lines() -> None:
+    """Our real traced lines that fall inside the hero text band, in band pixels."""
+    tracks = WORK / f"{HERO_SEG}-tracks.json"
+    dst = OUT / "hero-lines.json"
+    if not tracks.exists() or not newer(tracks, dst):
+        return
+    tr = json.loads(tracks.read_text())
+    x0, y0, x1, y1 = HERO_CROP
+    k = HERO_W / (x1 - x0)
+    h = round((y1 - y0) * k)
+    lines = []
+    for t in tr["tracks"]:
+        u = np.asarray(t["u"], float) * tr["ds"]
+        v = np.asarray(t["v"], float) * tr["ds"]
+        keep = (u >= x0) & (u <= x1) & (v >= y0) & (v <= y1)
+        if keep.sum() < 8:
+            continue
+        uu, vv = (u[keep] - x0) * k, (v[keep] - y0) * k
+        if uu.max() - uu.min() < 150:   # skip fragments clipped at the band edge
+            continue
+        step = max(1, len(uu) // 60)
+        lines.append([[round(float(a), 1), round(float(b), 1)] for a, b in zip(uu[::step], vv[::step])])
+    dst.write_text(json.dumps({"w": HERO_W, "h": h, "lines": lines}, separators=(",", ":")))
+
+
 def section_stats(seg: str) -> dict:
     s: dict = {}
     tracks = WORK / f"{seg}-tracks.json"
@@ -187,6 +232,8 @@ def main() -> None:
         size = ink or raw
         if size and ink:
             lines_json(WORK / f"{seg}-tracks.json", base / "lines.json", size)
+        has_thumb = thumb(DATA / seg / "ink-2.4um-ds8.jpg", base / "thumb.jpg") or \
+            thumb(DATA / seg / "raw-2.4um-ds8.jpg", base / "thumb.jpg")
         sections.append({
             "id": sid,
             "turns": [int(m.group(1)), int(m.group(2))],
@@ -196,12 +243,14 @@ def main() -> None:
                 "raw": f"data/sections/{sid}/raw.jpg" if raw else None,
                 "ink": f"data/sections/{sid}/ink.jpg" if ink else None,
                 "lines": f"data/sections/{sid}/lines.json" if (base / "lines.json").exists() else None,
+                "thumb": f"data/sections/{sid}/thumb.jpg" if has_thumb else None,
             },
             "ours": section_stats(seg),
         })
         print(f"{sid}: raw {'ok' if raw else '-'} ink {'ok' if ink else '-'} "
               f"lines {sections[-1]['ours'].get('lines', '-')}")
 
+    hero_lines()
     ours = [s["ours"] for s in sections]
     totals = {
         "sections": len(sections),
