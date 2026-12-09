@@ -1,0 +1,116 @@
+{
+ "segment": "20260623171400-w126-127",
+ "xray_variant": "vote5_hilbert",
+ "lines": [
+  {
+   "uuid": "364ef3d0-d692-53ce-9c4d-839e0490d3e4",
+   "name": "inkline_0001_0001",
+   "points": 11,
+   "length_mm": 14.76,
+   "turns": 0.085,
+   "text_strength": 5.61,
+   "near_edge_share": 0.0,
+   "xray_pairs": 0,
+   "xray_agree": 0
+  },
+  {
+   "uuid": "6b16f719-9342-5dfe-aa68-54a1dae12091",
+   "name": "inkline_0002_0002",
+   "points": 17,
+   "length_mm": 26.0,
+   "turns": 0.156,
+   "text_strength": 5.28,
+   "near_edge_share": 0.0,
+   "xray_pairs": 0,
+   "xray_agree": 0
+  },
+  {
+   "uuid": "30544a69-1ff9-5622-84e5-4ac653bf694f",
+   "name": "inkline_0003_0003",
+   "points": 19,
+   "length_mm": 26.8,
+   "turns": 0.144,
+   "text_strength": 6.49,
+   "near_edge_share": 0.0,
+   "xray_pairs": 0,
+   "xray_agree": 0
+  },
+  {
+   "uuid": "75b9691f-98aa-51bc-982a-9b9677b248e4",
+   "name": "inkline_0004_0004",
+   "points": 14,
+   "length_mm": 18.79,
+   "turns": 0.121,
+   "text_strength": 5.75,
+   "near_edge_share": 0.0,
+   "xray_pairs": 0,
+   "xray_agree": 0
+  },
+  {
+   "uuid": "41d1baf4-3cb3-5cbf-a8b9-d80561c0596c",
+   "name": "inkline_0005_0005",
+   "points": 24,
+   "length_mm": 33.32,
+   "turns": 0.224,
+   "text_strength": 6.98,
+   "near_edge_share": 0.0,
+   "xray_pairs": 0,
+   "xray_agree": 0
+  },
+  {
+   "uuid": "34e92379-b7ca-5121-90c4-b2baa44f5d4b",
+   "name": "inkline_0006_0006",
+   "points": 38,
+   "length_mm": 54.51,
+   "turns": 0.364,
+   "text_strength": 7.07,
+   "near_edge_share": 0.0,
+   "xray_pairs": 0,
+   "xray_agree": 0
+  },
+  {
+   "uuid": "8c99fa1d-31e8-5a5e-a517-c8f58b8b2bc0",
+   "name": "inkline_0007_0007",
+   "points": 20,
+   "length_mm": 27.06,
+   "turns": 0.17,
+   "text_strength": 7.22,
+   "near_edge_share": 0.0,
+   "xray_pairs": 0,
+   "xray_agree": 0
+  },
+  {
+   "uuid": "daa33088-aca6-59d2-a45a-70ccb68134d5",
+   "name": "inkline_0008_0008",
+   "points": 26,
+   "length_mm": 36.06,
+   "turns": 0.261,
+   "text_strength": 7.65,
+   "near_edge_share": 0.0,
+   "xray_pairs": 0,
+   "xray_agree": 0
+  },
+  {
+   "uuid": "d30a4e61-dd67-5cbb-8ccc-6151b6ccc1ca",
+   "name": "inkline_0009_0009",
+   "points": 22,
+   "length_mm": 30.16,
+   "turns": 0.191,
+   "text_strength": 8.2,
+   "near_edge_share": 0.0,
+   "xray_pairs": 0,
+   "xray_agree": 0
+  },
+  {
+   "uuid": "0226dbb3-9940-59c0-99dc-d83b9c046108",
+   "name": "inkline_0010_0010",
+   "points": 24,
+   "length_mm": 32.76,
+   "turns": 0.219,
+   "text_strength": 7.84,
+   "near_edge_share": 0.0,
+   "xray_pairs": 0,
+   "xray_agree": 0
+  }
+ ]
+}

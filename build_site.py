@@ -217,6 +217,19 @@ def twin_stats(g: Gen) -> dict:
                         g._twins["all"][grp] = st
                     else:
                         g._twins["per_segment"].setdefault(key, {})[grp] = st
+            # paired comparison: each line pair and its row twin share a start point
+            from scipy.stats import binomtest
+            key = lambda r: (r["segment"], r["collection"], round(r["p"][0], 2), round(r["p"][1], 2), r["k"])
+            line = {key(r): round(r[v]) == r["k"] for r in tw["groups"].get("line", []) if r.get(v) is not None}
+            row = {key(r): round(r[v]) == r["k"] for r in tw["groups"].get("row_twin", []) if r.get(v) is not None}
+            ks = [k for k in line if k in row]
+            if ks:
+                a = sum(line[k] and not row[k] for k in ks)
+                b = sum(row[k] and not line[k] for k in ks)
+                g._twins["paired"] = {"n": len(ks), "line_pct": round(100 * sum(line[k] for k in ks) / len(ks), 1),
+                                      "row_pct": round(100 * sum(row[k] for k in ks) / len(ks), 1),
+                                      "only_line": a, "only_row": b,
+                                      "p": round(float(binomtest(a, a + b, 0.5).pvalue), 3) if a + b else 1.0}
     return g._twins
 
 
@@ -238,6 +251,8 @@ def ct_summary(g: Gen) -> dict | None:
     }
     if twin_stats(g)["all"]:
         out["twins"] = twin_stats(g)["all"]
+    if twin_stats(g).get("paired"):
+        out["paired"] = twin_stats(g)["paired"]
     cards = []
     for idx in sorted(g.cards.glob("*.json")) if g.cards.exists() else []:
         d = json.loads(idx.read_text())
@@ -254,6 +269,25 @@ def quality(g: Gen) -> dict:
     if ov:
         cl = [c for f in ov for c in json.loads(f.read_text())["clusters"]]
         q["pinches"] = {"stretches": len(ov), "clusters": len(cl), "area_mm2": round(sum(c["area_mm2"] for c in cl), 2)}
+    # how much of this generation's traced text the other generation's surface also runs over
+    cg = HOME / "work" / "compare-0623-0701.json"
+    if cg.exists():
+        st = json.loads(cg.read_text())["stretches"].values()
+        key = "a_text_on_b" if g.id == "gen0623" else "b_text_on_a"
+        kept = sum(r[key]["kept"] for r in st if r[key])
+        cov = sum(r[key]["covered"] for r in st if r[key])
+        if cov:
+            q["text_kept_by_other_pct"] = round(100 * kept / cov, 1)
+            q["text_compared_points"] = cov
+    # share of surface pinched over the height both unrollings cover (work/pinch-compare.json)
+    pc = HOME / "work" / "pinch-compare.json"
+    if pc.exists():
+        t = json.loads(pc.read_text())["totals"]
+        if g.id == "gen0623":
+            q["pinch_pct"] = round(100 * t["june_pinch"] / t["june_area"], 2)
+        elif g.id == "gen0701":
+            q["pinch_pct"] = round(100 * t["july_pinch_in"] / t["july_area_in"], 2)
+            q["pinch_pct_all"] = round(100 * t["july_pinch"] / t["july_area"], 2)
     return q
 
 

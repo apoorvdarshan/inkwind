@@ -105,36 +105,67 @@ def stripes(gen="gen0623", wind="w038-045", box=(11500, 600, 13700, 1800), width
 
 
 def pinch_chart():
-    """Area where two windings of the fitted surface come within 30 um, per stretch and generation."""
-    import re
+    """Share of each stretch's surface where two windings come within 30 um,
+    June vs July over the height both unrollings cover (work/pinch-compare.json)."""
+    src = HOME / "work" / "pinch-compare.json"
+    if not src.exists():
+        return
+    rows = json.load(open(src))["rows"]
+    labels = [w[1:].replace("-", "–") for w, _, _ in rows]
+    june = [max(a, 0.002) for _, a, _ in rows]
+    july = [max(b, 0.002) for _, _, b in rows]
+    x = np.arange(len(rows))
     fig, ax = plt.subplots(figsize=(10, 3.2), dpi=150)
-    width = 0.4
-    per_gen = {}
-    for gen, _ in GENS:
-        rows = {}
-        for f in (HOME / "work" / gen).glob("*-overlaps.json"):
-            d = json.load(open(f))
-            m = re.search(r"w(\d{3})-(\d{3})$", d["segment"])
-            rows[(int(m.group(1)), int(m.group(2)))] = sum(c["area_mm2"] for c in d["clusters"])
-        per_gen[gen] = rows
-    keys = sorted(set().union(*[set(r) for r in per_gen.values()]))
-    for gi, ((gen, label), colour) in enumerate(zip(GENS, ("#8fb0f3", "#3c474e"))):
-        rows = per_gen[gen]
-        idx = [i for i, k in enumerate(keys) if k in rows]
-        ax.bar(np.array(idx) + (gi - 0.5) * width, [max(rows[keys[i]], 0.1) for i in idx], width, color=colour,
-               label=f"Unrolling of {label}")
-    ticks = [f"{a}-{b}" for a, b in keys]
+    ax.bar(x - 0.2, june, 0.4, color="#3c474e", label="Unrolling of 23 June 2026")
+    ax.bar(x + 0.2, july, 0.4, color="#8fb0f3", label="Unrolling of 1 July 2026 (same height)")
     ax.set_yscale("log")
-    ax.set_xticks(np.arange(len(ticks)), ticks, rotation=90, fontsize=7)
+    ax.set_xticks(x, labels, rotation=90, fontsize=7)
     ax.set_xlabel("Turns (stretch)", fontsize=8.5)
-    ax.set_ylabel("Pinched area (mm²)", fontsize=8.5)
+    ax.set_ylabel("Surface pinched (%)", fontsize=8.5)
     ax.set_title("Where two turns of the unrolled surface come within 30 µm of each other", fontsize=10, loc="left")
-    ax.legend(fontsize=8, frameon=False)
+    ax.legend(fontsize=8, frameon=False, loc="upper left")
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     fig.tight_layout()
     fig.savefig(OUT / "pinches.png")
     plt.close(fig)
+
+
+def compare_chart():
+    """Share of one unrolling's traced text that the other unrolling's surface passes within 50 um of."""
+    src = HOME / "work" / "compare-0623-0701.json"
+    if not src.exists():
+        return
+    d = json.load(open(src))["stretches"]
+    ws = [w for w in d if d[w]["a_text_on_b"] and d[w]["b_text_on_a"]]
+    x = np.arange(len(ws))
+    fig, ax = plt.subplots(figsize=(10, 3.0), dpi=150)
+    ax.plot(x, [d[w]["a_text_on_b"]["kept_pct"] for w in ws], "o-", color="#3c474e", ms=4, label="June text on the July surface")
+    ax.plot(x, [d[w]["b_text_on_a"]["kept_pct"] for w in ws], "s-", color="#8fb0f3", ms=4, label="July text on the June surface")
+    ax.set_xticks(x, [w[1:].replace("-", "–") for w in ws], rotation=90, fontsize=7)
+    ax.set_ylim(20, 101)
+    ax.set_xlabel("Turns (stretch)", fontsize=8.5)
+    ax.set_ylabel("Text kept (%)", fontsize=8.5)
+    ax.set_title("Where both unrollings run over the same written sheet (within 50 µm)", fontsize=10, loc="left")
+    ax.legend(fontsize=8, frameon=False, loc="lower left")
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(OUT / "text-kept.png")
+    plt.close(fig)
+
+
+def pinch_figure():
+    """CT slice through a pinch of the June unrolling, both windings drawn."""
+    import subprocess
+    import sys
+    seg = seg_of("gen0623", "w038-045")
+    subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "pinch_card.py"), seg, "--gen", "gen0623",
+                    "--cluster", "0", "--out", str(OUT / "pinch-slice.png")], check=True)
+    im = Image.open(OUT / "pinch-slice.png").convert("RGB")
+    im.thumbnail((720, 720))
+    im.save(OUT / "pinch-slice.jpg", quality=86)
+    (OUT / "pinch-slice.png").unlink()
 
 
 def copy_cards():
@@ -159,6 +190,8 @@ def main() -> None:
     xray_chart()
     stripes()
     pinch_chart()
+    compare_chart()
+    pinch_figure()
     copy_cards()
     for p in sorted(OUT.rglob("*.*")):
         print(f"{p.relative_to(OUT)}  {p.stat().st_size / 1e3:.0f} KB")

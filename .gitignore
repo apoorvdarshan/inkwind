@@ -9,3 +9,7 @@ __pycache__/
 
 # generated site data (images, status)
 site/data/
+
+# report figures are part of the repo
+!docs/figures/**/*.jpg
+!docs/figures/**/*.png

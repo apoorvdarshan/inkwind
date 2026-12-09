@@ -521,9 +521,13 @@ function renderCheck() {
   const flagged = c.cards.filter((x) => x.group === "ours-flagged").length;
   $("check-facts").replaceChildren(
     row("Model vs people, points one turn apart", k1 ? `${Math.round((100 * k1.agree) / k1.n)}%` : "-", { sub: "How often the model matches a human label when the two points are neighbouring layers." }),
-    tw.row_twin
-      ? row("Our lines vs the unrolling, same start points", `${c.ours.pct.toFixed(1)}% vs ${tw.row_twin.pct.toFixed(1)}%`, { ours: true,
-          sub: "Same points, following the unrolled surface instead of our line. Our lines are as consistent with the X-ray as the unrolling itself is there; most misses are points in the gap between two layers or long slanted paths, where the model is unsure." })
+    c.paired
+      ? row("Our lines vs the unrolling, same start points", `${c.paired.line_pct.toFixed(1)}% vs ${c.paired.row_pct.toFixed(1)}%`, { ours: true,
+          sub: "Same points, following the unrolled surface instead of our line. " +
+            (c.paired.p >= 0.05
+              ? `No significant difference (paired test, p = ${c.paired.p.toFixed(2)}): our lines are as consistent with the X-ray as the unrolling itself is there.`
+              : `Our lines agree a little ${c.paired.line_pct < c.paired.row_pct ? "less" : "more"} often (paired test, p = ${c.paired.p.toFixed(2)}).`) +
+            " Most misses are points in the gap between two layers or long slanted paths, where the model is unsure." })
       : row("Our lines, if they were as right as human labels", `about ${Math.round(c.ours.expected_pct)}%`, { ours: true }),
     row("Places flagged for an expert to look at", String(flagged), { ours: true,
       sub: "Both points on papyrus and the model off by exactly one turn. In folded or crushed papyrus, so not proven errors." })
@@ -558,9 +562,14 @@ function renderCompare() {
       const r = g.ct_check && g.ct_check.twins && g.ct_check.twins.random_twin;
       return r ? `${Math.round(r.pct)}% of ${fmt.format(r.pairs)}` : "Not checked yet";
     }],
-    ["Places where two turns pinch within 30 µm", (g) => {
-      const p = g.quality && g.quality.pinches;
-      return p ? `${fmt.format(p.clusters)} (${p.area_mm2} mm²)` : "Not checked yet";
+    ["Of our text on this unrolling, the share the other unrolling's surface also runs over (within 50 µm)", (g) => {
+      const q = g.quality || {};
+      return q.text_kept_by_other_pct != null ? `${q.text_kept_by_other_pct}% of ${fmt.format(q.text_compared_points)} points` : "Not compared yet";
+    }],
+    ["Surface where two turns pinch within 30 µm (over the height both cover)", (g) => {
+      const q = g.quality || {};
+      if (q.pinch_pct == null) return "Not checked yet";
+      return `${q.pinch_pct}%` + (q.pinch_pct_all != null ? ` (${q.pinch_pct_all}% over its full height)` : "");
     }],
   ];
   const head = el("tr", {}, el("th", { scope: "col" }, ""), ...gens.map((g) => el("th", { scope: "col" }, g.label)));

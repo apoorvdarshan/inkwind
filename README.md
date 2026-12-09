@@ -35,10 +35,15 @@ Data goes to `~/vesuvius/data/PHercParis4/<gen>/`, outputs to
 | Controls on the same meshes | `fit_twins.py` | `lasagna-twins.json` |
 | Two windings of a fit within 30 µm | `find_overlaps.py` | `SEG-overlaps.json` |
 | Ink depth relative to the fit (3D ink) | `ink_depth.py`, `depth_map.py` | `SEG-ink_depth.npz` |
-| Line points moved onto the inked layer | `snap_lines.py` | `SEG-inkwind-snapped-same_windings.json` |
+| Line points moved onto the inked layer (tried; did not help) | `snap_lines.py` | `SEG-inkwind-snapped-same_windings.json` |
 | Share of points on papyrus (lasagna) | `on_papyrus.py` | printed |
+| One row per line, for filtering | `line_table.py` | `SEG-inkwind-lines.json`, `lines-summary.json` |
+| Clean CT disagreements worth an expert's look | `flagged_pairs.py` | `flagged-pairs.json` |
+| Text kept between two unrollings | `compare_gens.py` | `compare-0623-0701.json` |
 | Picture cards of checked pairs | `pair_cards.py` | PNGs and an index |
+| CT slice through a pinch | `pinch_card.py` | PNG |
 | Overview of a stretch | `overview_map.py` | JPEG |
+| Report figures, results folder | `make_figures.py`, `package_results.py` | `docs/figures/`, `results/` |
 
 ## Output format
 

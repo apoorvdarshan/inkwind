@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import threading
+import time
 import urllib.error
 import urllib.request
 from collections import OrderedDict
@@ -39,10 +40,10 @@ INK_3D = (f"{OPEN_DATA}/PHercParis4/representations/predictions/ink-3d/"
           "20260411134726-ink3d-20260428123845-v3-78k-fullsup.zarr")   # level n = 2.4 um x 2^n
 
 
-def _get(url: str, timeout: float = 60.0, tries: int = 4) -> bytes | None:
-    """GET with retries; None for a missing object (S3 answers 403 or 404)."""
+def _get(url: str, timeout: float = 60.0, tries: int = 5) -> bytes | None:
+    """GET with retries and exponential back-off; None for a missing object (S3 answers 403 or 404)."""
     last = None
-    for _ in range(tries):
+    for attempt in range(tries):
         try:
             return urllib.request.urlopen(url, timeout=timeout).read()
         except urllib.error.HTTPError as e:
@@ -51,6 +52,8 @@ def _get(url: str, timeout: float = 60.0, tries: int = 4) -> bytes | None:
             last = e
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             last = e
+        if attempt + 1 < tries:
+            time.sleep(0.25 * 2 ** attempt)
     raise RuntimeError(f"could not fetch {url}: {last}")
 
 

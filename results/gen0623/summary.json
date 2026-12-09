@@ -1,0 +1,79 @@
+{
+ "generation": "23 June 2026",
+ "files": 26,
+ "collections": 1676,
+ "points": 39160,
+ "xray_check": {
+  "counter": "vote5_hilbert",
+  "human_pairs": {
+   "n": 3926,
+   "agree": 3637,
+   "by_turns_apart": {
+    "1": {
+     "n": 1518,
+     "agree": 1463
+    },
+    "2": {
+     "n": 1295,
+     "agree": 1189
+    },
+    "3": {
+     "n": 1113,
+     "agree": 985
+    }
+   }
+  },
+  "our_pairs": {
+   "n": 475,
+   "agree": 390,
+   "pct": 82.1,
+   "ci95": [
+    78.3,
+    85.7
+   ],
+   "by_turns_apart": {
+    "1": {
+     "n": 437,
+     "agree": 359
+    },
+    "2": {
+     "n": 38,
+     "agree": 31
+    },
+    "3": {
+     "n": 0,
+     "agree": 0
+    }
+   },
+   "lines": 186
+  }
+ },
+ "xray_controls": {
+  "line": {
+   "n": 475,
+   "agree": 390
+  },
+  "row_twin": {
+   "n": 468,
+   "agree": 389
+  },
+  "random_twin": {
+   "n": 1425,
+   "agree": 1287
+  }
+ },
+ "lines": {
+  "lines": 1676,
+  "points": 39160,
+  "near_edge_points": 114,
+  "lines_with_xray": 186,
+  "lines_all_agree": 118,
+  "near_edge_point_share": 0.003
+ },
+ "pinches_within_30um": {
+  "stretches": 27,
+  "places": 16068,
+  "area_mm2": 4268.5,
+  "surface_pct": 0.366
+ }
+}
