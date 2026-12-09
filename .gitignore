@@ -6,3 +6,6 @@ __pycache__/
 *.zarr/
 *.jpg
 *.png
+
+# generated site data (images, status)
+site/data/

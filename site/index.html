@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PHerc. Paris. 4: reading progress</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=GFS+Didot&family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <figure class="hero-photo">
+    <img src="data/scroll-photo.jpg" alt="PHerc. Paris. 4: a crushed, charcoal-black papyrus roll lying on a white table">
+    <figcaption><span class="tag tag-vc">Photo: Vesuvius Challenge</span></figcaption>
+  </figure>
+  <div class="hero-text">
+    <h1>PHerc. Paris. 4</h1>
+    <p class="lede">Scroll 1 from the Villa of the Papyri in Herculaneum. Vesuvius buried it in 79&nbsp;AD and turned it to charcoal. Nobody can open it, so it is being read from X-ray scans.</p>
+    <p class="updated" id="updated" aria-live="polite">Loading progress…</p>
+  </div>
+</header>
+
+<div class="legend" aria-label="What the colours mean">
+  <span class="tag tag-vc">Made by the Vesuvius Challenge</span>
+  <span class="tag tag-raw">Raw scan data</span>
+  <span class="tag tag-ours">Made by us</span>
+</div>
+
+<main>
+  <section class="block" id="viewer-block" aria-labelledby="viewer-title">
+    <h2 id="viewer-title">The unrolled scroll</h2>
+    <p class="note">The scroll's 130 turns, unrolled by computer into long strips. Pick a stretch below. Drag to move, pinch or use the buttons to zoom. Both views move together.</p>
+
+    <div class="strip" id="strip" role="group" aria-label="Stretches of the scroll, from the centre outwards"></div>
+    <p class="strip-key">Centre of the roll on the left, outer turns on the right. A blue bar shows how much text our tool has found in that stretch.</p>
+
+    <div class="viewer">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Raw X-ray of the surface</h3>
+          <span class="tag tag-raw">Raw scan, rendered by the Vesuvius Challenge</span>
+        </div>
+        <div class="viewport" id="vp-raw" tabindex="0" aria-label="Raw X-ray view. Arrow keys move, plus and minus zoom, zero fits.">
+          <div class="stage"><img id="img-raw" alt="" draggable="false"></div>
+          <p class="empty" id="empty-raw" hidden></p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Readable: the ink their AI model found</h3>
+          <span class="tag tag-vc">Made by the Vesuvius Challenge</span>
+          <label class="toggle">
+            <input type="checkbox" id="show-lines" checked>
+            <span>Show the text lines our tool found</span>
+            <span class="tag tag-ours">Ours</span>
+          </label>
+        </div>
+        <div class="viewport" id="vp-ink" tabindex="0" aria-label="Readable ink view. Arrow keys move, plus and minus zoom, zero fits.">
+          <div class="stage"><img id="img-ink" alt="" draggable="false"><img id="img-lines" class="overlay" alt="" draggable="false"></div>
+          <p class="empty" id="empty-ink" hidden></p>
+        </div>
+      </div>
+
+      <div class="controls" role="group" aria-label="Zoom">
+        <button type="button" id="zoom-in">Zoom in</button>
+        <button type="button" id="zoom-out">Zoom out</button>
+        <button type="button" id="zoom-fit">Fit height</button>
+        <span class="where" id="where"></span>
+      </div>
+    </div>
+
+    <dl class="facts" id="section-facts"></dl>
+  </section>
+
+  <section class="block" aria-labelledby="progress-title">
+    <h2 id="progress-title">Our progress, stretch by stretch</h2>
+    <p class="note">What our tool has done for each stretch. A line only counts as proven once an independent check passes, and none has yet.</p>
+    <div class="table-wrap">
+      <table id="progress-table">
+        <thead>
+          <tr>
+            <th scope="col">Turns</th>
+            <th scope="col">Their readable ink</th>
+            <th scope="col">Raw X-ray</th>
+            <th scope="col">Text lines we found</th>
+            <th scope="col">Line length</th>
+            <th scope="col">Placed in 3D</th>
+            <th scope="col">Agrees with human marks</th>
+            <th scope="col">Independent check</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <section class="block two" aria-labelledby="challenge-title">
+    <div>
+      <h2 id="challenge-title">The whole challenge</h2>
+      <dl class="facts" id="challenge-facts"></dl>
+      <p class="source" id="challenge-source"></p>
+    </div>
+    <div>
+      <h2>Scroll 1 so far</h2>
+      <dl class="facts" id="scroll-facts"></dl>
+      <p class="source" id="scroll-source"></p>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="log-title">
+    <h2 id="log-title">What we have done</h2>
+    <ol class="log" id="log" reversed></ol>
+  </section>
+</main>
+
+<footer>
+  <p>Scan data and images: Vesuvius Challenge open data, licensed CC BY-NC 4.0. This page runs only on this Mac and refreshes itself while work runs.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

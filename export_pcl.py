@@ -155,6 +155,16 @@ def main() -> None:
     if turns:
         print(f"turns per strip: median {np.median(turns):.2f}, max {max(turns):.2f}, "
               f"strips wrapping >= 1 turn: {sum(t >= 1 for t in turns)}")
+    with open(f"{args.out_prefix}-stats.json", "w") as f:
+        json.dump({
+            "strips": len(strips),
+            "points": int(pid - 1),
+            "length_mm_3d": round(float(sum(lens) * 9.6e-3), 1),
+            "median_step_vox": round(float(np.median(steps)), 1),
+            "max_step_vox": round(float(steps.max()), 1),
+            "median_turns": round(float(np.median(turns)), 2) if turns else None,
+            "strips_wrapping_one_turn": int(sum(t >= 1 for t in turns)) if turns else None,
+        }, f, indent=1)
 
     if not args.human or umb is None:
         return
