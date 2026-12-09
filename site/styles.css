@@ -509,3 +509,20 @@ footer { margin-top: 4rem; padding: 1.5rem var(--pad) 3rem; color: var(--slate);
   .card img { height: 220px; }
   .meter i { max-width: 56px; }
 }
+
+/* ---------- how-to page ---------- */
+.doc { padding: clamp(2rem, 6vh, 3.5rem) var(--pad) 0; max-width: calc(80ch + 2 * var(--pad)); }
+.doc .back { font-family: var(--label); font-weight: 500; color: var(--slate); text-decoration: none; }
+.doc .back:hover { color: var(--graphite); text-decoration: underline; }
+.doc .kicker { font-family: var(--label); font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--slate); margin: 1.6rem 0 0.5rem; font-size: 0.95rem; }
+.doc h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(2.6rem, 6vw, 4.4rem); line-height: 0.95; letter-spacing: -0.02em; }
+.doc-lede { max-width: 64ch; margin: 1.1rem 0 0; }
+.doc section { padding-top: clamp(2.2rem, 5vh, 3.2rem); }
+.doc h2 { margin-bottom: 0.7rem; }
+.doc p, .doc li { max-width: 72ch; }
+.doc ul { padding-left: 1.2rem; }
+.doc li { margin: 0.35rem 0; }
+.doc code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.84em; background: var(--btn-bg); padding: 0.06em 0.32em; border-radius: 4px; overflow-wrap: anywhere; }
+.doc pre { background: var(--film); color: #e4e9eb; padding: 1rem 1.2rem; border-radius: 10px; overflow-x: auto; font-size: 0.95rem; line-height: 1.5; margin: 0.8rem 0; box-shadow: 0 14px 30px -18px var(--shadow); }
+.doc pre code { background: none; padding: 0; font-size: 0.86em; color: inherit; overflow-wrap: normal; }
+.doc table code { font-size: 0.8em; }

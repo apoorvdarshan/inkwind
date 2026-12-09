@@ -25,3 +25,4 @@ site/sitemap.xml
 # site icons
 !site/favicon-32.png
 !site/apple-touch-icon.png
+!site/og.jpg

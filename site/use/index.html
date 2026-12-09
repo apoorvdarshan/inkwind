@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Use the guide points · inkwind</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#0b0c0e">
+<meta name="description" content="How to download inkwind&#x27;s text-line guide points for Herculaneum Scroll 1 (PHerc. Paris. 4), import them into a VC object store with vc_object_ingest, and use them in the spiral fit and VC3D.">
+<link rel="canonical" href="https://inkwind.apoorvdarshan.com/use/">
+<meta name="author" content="Apoorv Darshan">
+<meta property="og:site_name" content="inkwind">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://inkwind.apoorvdarshan.com/use/">
+<meta property="og:title" content="Use the guide points · inkwind">
+<meta property="og:description" content="Import inkwind's text-line guide points for Herculaneum Scroll 1 into a VC object store and the spiral fit.">
+<meta property="og:image" content="https://inkwind.apoorvdarshan.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="inkwind: lines of writing inside Herculaneum Scroll 1, traced in red to guide its unrolling by computer">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@apoorvdarshan">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "@id": "https://inkwind.apoorvdarshan.com/use/#article",
+   "headline": "Use the guide points",
+   "description": "How to download inkwind's text-line guide points for Herculaneum Scroll 1 (PHerc. Paris. 4), import them into a VC object store with vc_object_ingest, and use them in the spiral fit and VC3D.",
+   "url": "https://inkwind.apoorvdarshan.com/use/",
+   "inLanguage": "en",
+   "dateModified": "2026-12-09",
+   "author": {
+    "@id": "https://apoorvdarshan.com/#person"
+   },
+   "about": {
+    "@id": "https://inkwind.apoorvdarshan.com/#code"
+   },
+   "image": "https://inkwind.apoorvdarshan.com/og.jpg"
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "inkwind",
+     "item": "https://inkwind.apoorvdarshan.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Use the guide points",
+     "item": "https://inkwind.apoorvdarshan.com/use/"
+    }
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://inkwind.apoorvdarshan.com/#code",
+   "name": "inkwind",
+   "codeRepository": "https://github.com/apoorvdarshan/inkwind",
+   "programmingLanguage": "Python",
+   "license": "https://opensource.org/licenses/MIT",
+   "author": {
+    "@id": "https://apoorvdarshan.com/#person"
+   }
+  },
+  {
+   "@type": "Person",
+   "@id": "https://apoorvdarshan.com/#person",
+   "name": "Apoorv Darshan",
+   "url": "https://apoorvdarshan.com/"
+  }
+ ]
+}
+</script>
+<script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Semi+Condensed:wght@400;500;600&family=GFS+Didot&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css?v=27">
+</head>
+<body>
+<svg class="defs" aria-hidden="true" focusable="false">
+  <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></symbol>
+  <symbol id="i-instagram" viewBox="0 0 24 24"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></symbol>
+  <symbol id="i-kofi" viewBox="0 0 24 24"><path d="M11.351 2.715c-2.7 0-4.986.025-6.83.26C2.078 3.285 0 5.154 0 8.61c0 3.506.182 6.13 1.585 8.493 1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87-1.558-.156-2.65-.208-6.857-.208m0 1.947c4.208 0 5.09.052 6.571.182 2.624.311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156.649c-.208 1.013-.597 1.818-1.039 2.546-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195-1.09-2-1.298-4.155-1.298-7.506 0-2.181.857-3.402 3.012-3.714 1.533-.233 3.559-.26 6.39-.26m6.547 2.287c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545 1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026m-10.39.182c-1.818 0-3.013 1.48-3.013 3.142 0 1.533.858 2.857 1.949 3.897.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896 1.117-1.039 1.974-2.364 1.974-3.897 0-1.662-1.247-3.142-3.039-3.142-1.065 0-1.792.545-2.338 1.298-.493-.753-1.246-1.298-2.312-1.298"/></symbol>
+  <filter id="wax" x="-10%" y="-30%" width="120%" height="160%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<nav class="bar" aria-label="Site">
+  <a class="wordmark" href="/">PHerc. Paris.&nbsp;4</a>
+  <ul class="bar-links">
+    <li><a href="/">Results</a></li>
+    <li><a href="/use/" aria-current="true">Use the guide points</a></li>
+  </ul>
+  <a class="repo-link" href="https://github.com/apoorvdarshan/inkwind" rel="noopener">Code &amp; report</a>
+  <div class="dimmer" role="radiogroup" aria-label="Appearance">
+    <span class="dimmer-set">
+      <label><input type="radio" name="theme" value="system"><span>System</span></label>
+      <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+      <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+    </span>
+  </div>
+</nav>
+
+<main class="doc">
+  <header class="doc-head">
+    <a class="back" href="/">&larr; Back to the results</a>
+    <p class="kicker">inkwind &middot; how to use it</p>
+    <h1>Use the guide points</h1>
+    <p class="doc-lede">inkwind turns the lines of writing in Scroll&nbsp;1's ink renders into point collections: one per stretch of a line, every point on the same winding. They are in the same format and units as the Vesuvius Challenge's spiral inputs, so they go into an object store and a fit the same way.</p>
+  </header>
+
+  <section aria-labelledby="get">
+    <h2 id="get">What you get</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Unrolling</th><th scope="col">Folder</th><th scope="col">Files</th><th scope="col">Collections</th><th scope="col">Points</th><th scope="col">Size</th></tr></thead>
+      <tbody>
+        <tr><td>1 July 2026 (newer)</td><td><code>results/gen0701/constraints</code></td><td>27</td><td>2,271</td><td>51,564</td><td>5.5 MB</td></tr>
+        <tr><td>23 June 2026</td><td><code>results/gen0623/constraints</code></td><td>26</td><td>1,676</td><td>39,160</td><td>4.2 MB</td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li>One file per unrolled stretch, named <code>&lt;stretch&gt;-inkwind-same_windings.json</code>, in <code>vc_pointcollections_json_version</code>&nbsp;1. Points run along each line with <code>wind_a: null</code>: all on one winding.</li>
+      <li>Points sit on that unrolling's 2.4&nbsp;µm meshes, in 9.6&nbsp;µm voxels: the same units as the official <code>same_windings.json</code>.</li>
+      <li>Every collection has a fixed uuid, so a file always imports as the same objects.</li>
+      <li>Beside each file, <code>lines/&lt;stretch&gt;-inkwind-lines.json</code> has a row per line: length, turns spanned, text strength and the X-ray check.</li>
+      <li>Use one unrolling at a time. Both trace the same writing.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="s1">
+    <h2 id="s1">1. Download</h2>
+<pre><code>git clone --depth 1 https://github.com/apoorvdarshan/inkwind</code></pre>
+    <p>Or take single files from the <a href="https://github.com/apoorvdarshan/inkwind/tree/main/results">results folder on GitHub</a>.</p>
+  </section>
+
+  <section aria-labelledby="s2">
+    <h2 id="s2">2. Match your store's frame</h2>
+    <p>All objects in a fit must name the same reference volume, and their scales must describe the same units, or points land in the wrong place. Our files declare <code>{"volume_uuid": "20260411134726", "scale_factor": 0.25}</code>: voxels of the 2.4&nbsp;µm volume &times;&nbsp;0.25, which is 9.6&nbsp;µm voxels.</p>
+    <ul>
+      <li>New store, or you imported the official spiral inputs with <code>--volume-uuid 20260411134726 --scale-factor 0.25</code>: nothing to do, go to step 3.</li>
+      <li>You imported them as the spiral-fitting README shows, with <code>--scale-factor 1</code> and your own <code>VOLUME</code> name: remove our declaration, then import with the same flags you used for the official <code>same_windings.json</code>.</li>
+    </ul>
+<pre><code># Remove inkwind&#x27;s frame so your ingest flags can set the one your store uses
+import json, pathlib
+src = pathlib.Path(&quot;inkwind/results/gen0701/constraints&quot;)  # or inkwind-xray-agreed
+out = pathlib.Path(&quot;inkwind-ingest&quot;); out.mkdir(exist_ok=True)
+for f in sorted(src.glob(&quot;*.json&quot;)):
+    doc = json.loads(f.read_text())
+    doc.pop(&quot;coordinates&quot;)
+    (out / f.name).write_text(json.dumps(doc))</code></pre>
+  </section>
+
+  <section aria-labelledby="s3">
+    <h2 id="s3">3. Import into your object store</h2>
+    <p>As they are:</p>
+<pre><code>args=(); for f in inkwind/results/gen0701/constraints/*.json; do args+=(--point-collections "$f"); done
+vc_object_ingest --db scroll.vcobj --author "$USER" --tag inkwind "${args[@]}"</code></pre>
+    <p>After step 2's script, with your flags:</p>
+<pre><code>args=(); for f in inkwind-ingest/*.json; do args+=(--point-collections "$f"); done
+vc_object_ingest --db scroll.vcobj --author "$USER" \
+    --volume-uuid VOLUME --scale-factor 1 --tag inkwind "${args[@]}"</code></pre>
+    <ul>
+      <li><code>--tag inkwind</code> tags every imported object, so you can find them later.</li>
+      <li>Each file commits as a whole. Importing the same file twice fails, because its ids already exist.</li>
+      <li><code>vc_object_ingest</code> comes from a native <code>vc_object_store</code> build; the spiral-fitting environment builds only the Python bindings.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="s4">
+    <h2 id="s4">4. Fit and look</h2>
+    <p><code>fit_spiral.py</code> and the Spiral service read point collections from the object store they are given (<code>--object-store scroll.vcobj</code>), so a fit on that store reads these lines as same-winding strips, next to the official ones. In VC3D's Spiral workspace, <b>Display &rarr; point collections</b> shows them on the preview.</p>
+  </section>
+
+  <section aria-labelledby="xray">
+    <h2 id="xray">Optional: only the lines the X-ray agrees with</h2>
+    <p>On the 1 July unrolling, 229 lines run a full turn or more, so a model that reads only the X-ray can check their turn counts. This keeps every line except the 104 where it disagrees with at least one pair (2,167 of 2,271 kept). Then import <code>inkwind-xray-agreed/</code> in step 3, after step 2 if your store needs it.</p>
+<pre><code># Keep only the lines where the X-ray model agrees with every full-turn pair
+import json, pathlib
+root = pathlib.Path(&quot;inkwind/results/gen0701&quot;)
+out = pathlib.Path(&quot;inkwind-xray-agreed&quot;); out.mkdir(exist_ok=True)
+for f in sorted(root.glob(&quot;constraints/*.json&quot;)):
+    seg = f.name.removesuffix(&quot;-inkwind-same_windings.json&quot;)
+    rows = json.loads((root / &quot;lines&quot; / f&quot;{seg}-inkwind-lines.json&quot;).read_text())[&quot;lines&quot;]
+    keep = {r[&quot;uuid&quot;] for r in rows if r[&quot;xray_agree&quot;] == r[&quot;xray_pairs&quot;]}
+    doc = json.loads(f.read_text())
+    doc[&quot;collections&quot;] = {k: c for k, c in doc[&quot;collections&quot;].items() if c[&quot;uuid&quot;] in keep}
+    (out / f.name).write_text(json.dumps(doc))</code></pre>
+  </section>
+
+  <section aria-labelledby="limits">
+    <h2 id="limits">Good to know</h2>
+    <ul>
+      <li><b>Not tested in a fit yet.</b> These constraints have not been run inside a spiral fit; that needs an NVIDIA GPU. If you try them, please <a href="https://github.com/apoorvdarshan/inkwind/issues">open an issue</a> with what happened.</li>
+      <li><b>Points come from the unrolled surface.</b> Each point sits where the published unrolling put the papyrus. Where the writing is real but that surface is on the wrong sheet, the point inherits the error. That is what the X-ray check looks for: on the 1 July unrolling the X-ray model agrees with 76% of our turn counts, and with 80% of the unrolling's own claims from the same start points.</li>
+      <li><b>Rebuild or check it yourself.</b> <code>run_all.sh</code>, <code>run_checks.sh</code> and <code>package_results.py</code> rebuild these files from the public data; the <a href="https://github.com/apoorvdarshan/inkwind#readme">README</a> explains each step and the <a href="https://github.com/apoorvdarshan/inkwind/blob/main/REPORT.md">report</a> has every number.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <div class="maker">
+    <p class="maker-name">Made by <a href="https://apoorvdarshan.com/" rel="author">Apoorv Darshan</a></p>
+    <ul class="maker-links">
+      <li><a href="https://github.com/apoorvdarshan/inkwind" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-github"/></svg><span>Source code on GitHub</span></a></li>
+      <li><a href="https://x.com/apoorvdarshan" rel="me noopener" aria-label="X: @apoorvdarshan" title="@apoorvdarshan on X"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg><span>@apoorvdarshan</span></a></li>
+      <li><a href="https://www.instagram.com/apoorvxi" rel="me noopener" aria-label="Instagram: @apoorvxi" title="@apoorvxi on Instagram"><svg class="ico" aria-hidden="true"><use href="#i-instagram"/></svg><span>@apoorvxi</span></a></li>
+      <li><a class="kofi" href="https://ko-fi.com/apoorvdarshan" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-kofi"/></svg><span>Support on Ko-fi</span></a></li>
+    </ul>
+  </div>
+  <p class="credit">Scans, films and photo: Vesuvius Challenge open data, licensed CC BY-NC 4.0. Red marks and analysis: <a href="https://github.com/apoorvdarshan/inkwind">inkwind</a>, code under the MIT license.</p>
+</footer>
+<script>
+for (const r of document.querySelectorAll('.dimmer input[name="theme"]')) {
+  let saved = null; try { saved = localStorage.getItem("theme"); } catch {}
+  r.checked = r.value === (saved === "light" || saved === "dark" ? saved : "system");
+  r.addEventListener("change", () => {
+    if (r.value === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = r.value;
+    try { localStorage.setItem("theme", r.value); } catch {}
+  });
+}
+</script>
+</body>
+</html>
