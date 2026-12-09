@@ -332,17 +332,18 @@ for (const vp of viewports) {
   vp.addEventListener("pointerup", end);
   vp.addEventListener("pointercancel", end);
   vp.addEventListener("wheel", (e) => {
-    e.preventDefault();
     const r = vp.getBoundingClientRect();
     if (e.ctrlKey || e.metaKey) {
+      // pinch on a trackpad, or Ctrl/Cmd + wheel: zoom the image
+      e.preventDefault();
       zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
-    } else {
-      // the strips are long and thin: a plain wheel moves along them
-      const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      view.tx -= dx;
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) view.ty -= e.deltaY;
-      apply();
+      return;
     }
+    const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    if (!sideways && !e.shiftKey) return; // up/down scrolling belongs to the page
+    e.preventDefault();
+    view.tx -= sideways ? e.deltaX : e.deltaY;
+    apply();
   }, { passive: false });
   vp.addEventListener("dblclick", (e) => {
     const r = vp.getBoundingClientRect();
