@@ -465,6 +465,15 @@ $("show-lines").addEventListener("change", (e) => {
 });
 new ResizeObserver(() => layoutFrame(false)).observe(bands[0]);
 
+/* the lightbox dimmer, remembered between visits */
+for (const r of document.querySelectorAll('.dimmer input')) {
+  r.checked = r.value === (document.documentElement.dataset.light || "dim");
+  r.addEventListener("change", () => {
+    document.documentElement.dataset.light = r.value;
+    try { localStorage.setItem("lightbox", r.value); } catch { /* private mode */ }
+  });
+}
+
 renderHeroMarks();
 load();
 setInterval(load, POLL_MS);
