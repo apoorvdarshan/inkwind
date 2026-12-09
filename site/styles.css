@@ -159,7 +159,6 @@ main { padding: 0 clamp(1rem, 4vw, 3.5rem); }
   border-radius: 2px;
   cursor: grab;
   touch-action: none;
-  overscroll-behavior: contain;
 }
 .viewport.dragging { cursor: grabbing; }
 .stage {
