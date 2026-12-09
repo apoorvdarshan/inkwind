@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PHerc. Paris. 4 on the lightbox</title>
+<title>PHerc. Paris. 4: reading progress</title>
+<script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Semi+Condensed:wght@400;500;600&family=GFS+Didot&display=swap" rel="stylesheet">
-<script>document.documentElement.dataset.light = localStorage.getItem("lightbox") || "dim";</script>
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
 <svg class="defs" aria-hidden="true" focusable="false">
@@ -18,58 +18,75 @@
   </filter>
 </svg>
 
-<header class="top">
-  <div class="dimmer" role="radiogroup" aria-label="Lightbox brightness">
-    <span>Lightbox</span>
+<nav class="bar" aria-label="Sections">
+  <a class="wordmark" href="#top">PHerc. Paris.&nbsp;4</a>
+  <ul class="bar-links">
+    <li><a href="#roll">The roll</a></li>
+    <li><a href="#lightbox">Lightbox</a></li>
+    <li><a href="#progress">Progress</a></li>
+    <li><a href="#notes">Notes</a></li>
+  </ul>
+  <div class="dimmer" role="radiogroup" aria-label="Appearance">
     <span class="dimmer-set">
-      <label><input type="radio" name="light" value="bright"><span>Bright</span></label>
-      <label><input type="radio" name="light" value="dim"><span>Dim</span></label>
-      <label><input type="radio" name="light" value="off"><span>Off</span></label>
+      <label><input type="radio" name="theme" value="system"><span>System</span></label>
+      <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+      <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
     </span>
   </div>
-  <div class="title">
-    <h1>PHerc. Paris.&nbsp;4</h1>
-    <p class="lede">Scroll&nbsp;1 from the Villa of the Papyri at Herculaneum. Charred by Vesuvius in 79&nbsp;AD and never opened. Everything on this page is read from X-ray scans of it.</p>
+</nav>
+
+<header class="hero" id="top">
+  <div class="hero-film">
+    <img class="hero-text" src="data/hero-text.jpg" alt="Lines of Greek capital letters, white on black, recovered from inside the scroll">
+    <div class="hero-shade" aria-hidden="true"></div>
+    <svg class="marks" id="hero-marks" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="hero-copy">
+      <h1>PHerc. Paris.&nbsp;4</h1>
+      <p class="lede">Scroll&nbsp;1 from the Villa of the Papyri at Herculaneum. Charred by Vesuvius in 79&nbsp;AD and never opened. This is its writing, read from X-ray scans.</p>
+    </div>
+    <figure class="hero-photo">
+      <img src="data/hero-photo.jpg" alt="The scroll itself: a crushed roll of charcoal-black papyrus">
+      <figcaption>The scroll itself</figcaption>
+    </figure>
   </div>
-  <figure class="plate">
-    <img src="data/hero-photo.jpg" alt="PHerc. Paris. 4, a crushed roll of charcoal-black papyrus">
-    <figcaption>The scroll itself. Photo by the Vesuvius Challenge.</figcaption>
-  </figure>
+  <p class="edge hero-edge">
+    <span>Inside the scroll, turns 10 to 27</span>
+    <span>Ink found by the Vesuvius Challenge's model</span>
+    <span class="red">Red lines traced by our tool</span>
+    <span>Photo: Vesuvius Challenge</span>
+  </p>
 </header>
 
-<section class="opening" aria-label="Text from inside the scroll">
-  <figure class="film film-wide">
-    <div class="film-image" id="hero-film">
-      <img src="data/hero-text.jpg" alt="Lines of Greek capital letters, white on black, recovered from inside the scroll">
-      <svg class="marks" id="hero-marks" aria-hidden="true"></svg>
-    </div>
-    <figcaption class="edge">
-      <span>Inside the scroll, turns 10 to 27</span>
-      <span>Ink found by the Vesuvius Challenge's model</span>
-      <span class="red">Red lines traced by our tool</span>
-    </figcaption>
-  </figure>
-  <div class="opening-text">
-    <p class="summary" id="summary">Loading progress…</p>
-    <p class="key"><span class="chip film-chip" aria-hidden="true"></span>The black films are made by the Vesuvius Challenge from their scans. <span class="chip marker-chip" aria-hidden="true"></span><span class="red">Everything in red is made by us.</span></p>
-  </div>
-</section>
+<div class="intro">
+  <p class="summary" id="summary">Loading progress…</p>
+  <p class="key"><span class="chip film-chip" aria-hidden="true"></span>Black films are made by the Vesuvius Challenge from their scans. <span class="chip marker-chip" aria-hidden="true"></span><span class="red">Everything in red is made by us.</span></p>
+</div>
 
 <main>
-  <section class="sheet" aria-labelledby="sheet-title">
-    <div class="head">
-      <h2 id="sheet-title">Every stretch of the unrolled scroll</h2>
-      <p class="note">All 130 turns, unrolled by computer and published as 28 stretches, from the centre of the roll outwards. Red numbers are the text lines our tool found in each. Pick a frame to put it on the lightbox below.</p>
+  <section id="roll" class="roll" aria-labelledby="roll-title">
+    <figure class="spiral">
+      <svg id="roll-svg" viewBox="-20 -20 600 600" role="img" aria-label="Scroll 1 as a spiral of 130 turns, shaded by how much text our tool found in each stretch"></svg>
+    </figure>
+    <div class="roll-text">
+      <h2 id="roll-title">The roll, turn by turn</h2>
+      <p class="note">This is Scroll 1 the way the X-rays see it: one sheet of papyrus wound 130 times around its centre. Each band is a stretch the Vesuvius Challenge has unrolled by computer. The deeper the red, the more text our tool found there. Hover a band to see it, click to open it on the lightbox.</p>
+      <ul class="legend">
+        <li><span class="sw sw-red" aria-hidden="true"></span><span>Text lines our tool found</span></li>
+        <li><span class="sw sw-none" aria-hidden="true"></span><span>Unrolled, no text found</span></li>
+        <li><span class="sw sw-dash" aria-hidden="true"></span><span>Not unrolled yet (turns 0 to 9)</span></li>
+      </ul>
+      <dl class="report" id="roll-ledger"></dl>
     </div>
-    <ol class="contact" id="contact"></ol>
   </section>
 
-  <section class="bench" aria-labelledby="stretch-title">
+  <section id="lightbox" class="lightbox" aria-labelledby="stretch-title">
     <div class="head">
       <h2 id="stretch-title">Turns 10 to 27</h2>
-      <p class="note">Raw X-ray on top, readable ink below, moving together.</p>
+      <p class="note">Pick a stretch from the filmstrip or the roll. Raw X-ray on top, readable ink below, moving together.</p>
     </div>
-    <div class="films" id="frame">
+    <ol class="filmstrip" id="filmstrip" aria-label="Stretches of the unrolled scroll"></ol>
+
+    <div class="films">
       <figure class="film">
         <div class="band" id="band-raw" tabindex="0" aria-label="Raw X-ray of the unrolled surface. Arrow keys move, plus and minus zoom, zero fits.">
           <div class="stage"><img id="img-raw" alt="" draggable="false"></div>
@@ -99,7 +116,7 @@
 
     <div class="tools">
       <label class="toggle"><input type="checkbox" id="show-lines" checked><span>Show our red lines</span></label>
-      <span class="hint">Drag or swipe sideways to move. Pinch, double-click or the buttons to zoom. Hover a red line to see its length.</span>
+      <span class="hint">Drag or swipe sideways to move. Pinch, double-click or the buttons to zoom. Hover a red line for its length.</span>
       <div class="zoom" role="group" aria-label="Zoom">
         <button type="button" id="zoom-out">Zoom out</button>
         <button type="button" id="zoom-fit">Fit</button>
@@ -113,9 +130,9 @@
     </div>
   </section>
 
-  <section class="worksheet" aria-labelledby="ws-title">
+  <section id="progress" class="progress" aria-labelledby="ws-title">
     <div class="head">
-      <h2 id="ws-title">All stretches</h2>
+      <h2 id="ws-title">Progress, stretch by stretch</h2>
       <p class="note">A line only counts as proven once an independent check passes, and none has yet. Click a row to put that stretch on the lightbox.</p>
     </div>
     <div class="table-wrap">
@@ -137,25 +154,26 @@
     </div>
   </section>
 
-  <section class="context" aria-label="The challenge and this scroll">
-    <div>
-      <h2>The whole challenge</h2>
-      <dl class="report" id="challenge-facts"></dl>
-      <p class="source" id="challenge-source"></p>
+  <section id="notes" class="notes" aria-label="Context and notes">
+    <div class="context">
+      <div>
+        <h2>The whole challenge</h2>
+        <dl class="report" id="challenge-facts"></dl>
+        <p class="source" id="challenge-source"></p>
+      </div>
+      <div>
+        <h2>Scroll 1 so far</h2>
+        <dl class="report" id="scroll-facts"></dl>
+        <p class="source" id="scroll-source"></p>
+      </div>
     </div>
-    <div>
-      <h2>Scroll 1 so far</h2>
-      <dl class="report" id="scroll-facts"></dl>
-      <p class="source" id="scroll-source"></p>
+    <div class="log-wrap">
+      <div class="head">
+        <h2>What we have done</h2>
+        <p class="note" id="updated" aria-live="polite"></p>
+      </div>
+      <ol class="log" id="log"></ol>
     </div>
-  </section>
-
-  <section class="notes" aria-labelledby="log-title">
-    <div class="head">
-      <h2 id="log-title">What we have done</h2>
-      <p class="note" id="updated" aria-live="polite"></p>
-    </div>
-    <ol class="log" id="log"></ol>
   </section>
 </main>
 
@@ -164,6 +182,6 @@
 <footer>
   <p>Scans, films and photo: Vesuvius Challenge open data, licensed CC BY-NC 4.0. Red marks: our tool. This page runs only on this Mac and refreshes itself while work runs.</p>
 </footer>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

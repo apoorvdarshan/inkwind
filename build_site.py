@@ -136,15 +136,26 @@ def thumb(src: Path, dst: Path, width: int = 420) -> bool:
 
 
 HERO_SEG = "20260623141924-w010-027"
-HERO_CROP = (2600, 250, 8900, 1700)   # ds8 pixels of the hero text band
-HERO_W = 2400
+HERO_CROP = (2600, 200, 9000, 2550)   # ds8 pixels of the hero text band
+HERO_W = 2600
+
+
+def hero_text() -> None:
+    src = DATA / HERO_SEG / "ink-2.4um-ds8.jpg"
+    dst = OUT / "hero-text.jpg"
+    if not src.exists() or (dst.exists() and dst.stat().st_mtime > Path(__file__).stat().st_mtime and not newer(src, dst)):
+        return
+    x0, y0, x1, y1 = HERO_CROP
+    im = Image.open(src).convert("L").crop((x0, y0, x1, y1))
+    im = im.resize((HERO_W, round((y1 - y0) * HERO_W / (x1 - x0))), Image.LANCZOS)
+    im.save(dst, "JPEG", quality=86, optimize=True, progressive=True)
 
 
 def hero_lines() -> None:
     """Our real traced lines that fall inside the hero text band, in band pixels."""
     tracks = WORK / f"{HERO_SEG}-tracks.json"
     dst = OUT / "hero-lines.json"
-    if not tracks.exists() or not newer(tracks, dst):
+    if not tracks.exists() or (dst.exists() and dst.stat().st_mtime > Path(__file__).stat().st_mtime and not newer(tracks, dst)):
         return
     tr = json.loads(tracks.read_text())
     x0, y0, x1, y1 = HERO_CROP
@@ -250,6 +261,7 @@ def main() -> None:
         print(f"{sid}: raw {'ok' if raw else '-'} ink {'ok' if ink else '-'} "
               f"lines {sections[-1]['ours'].get('lines', '-')}")
 
+    hero_text()
     hero_lines()
     ours = [s["ours"] for s in sections]
     totals = {

@@ -5,6 +5,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const fmt = new Intl.NumberFormat("en-GB");
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const smooth = reduceMotion ? "auto" : "smooth";
 
 let status = null;
 let currentId = null;
@@ -43,7 +44,7 @@ async function load() {
 
 function render() {
   renderSummary();
-  renderContact();
+  renderFilmstrip();
   renderTable();
   renderContext();
   renderLog();
@@ -51,9 +52,10 @@ function render() {
   if (keep) {
     renderFindings(keep);
     refreshImages(keep);
+    renderRoll();
   } else {
     const first = status.sections.find((s) => s.images.ink) || status.sections[0];
-    if (first) selectSection(first.id);
+    if (first) selectSection(first.id, false);
   }
 }
 
@@ -78,7 +80,6 @@ async function renderHeroMarks() {
     const d = await (await fetch("data/hero-lines.json", { cache: "no-store" })).json();
     const svg = $("hero-marks");
     svg.setAttribute("viewBox", `0 0 ${d.w} ${d.h}`);
-    svg.setAttribute("preserveAspectRatio", "none");
     svg.replaceChildren(...d.lines.map((pts, i) => {
       const pl = svgEl("polyline", { points: pts.map((p) => p.join(",")).join(" ") });
       pl.style.setProperty("--i", i);
@@ -90,10 +91,149 @@ async function renderHeroMarks() {
   }
 }
 
-/* ---------------- contact sheet ---------------- */
+/* ---------------- the roll as a spiral ---------------- */
 
-function renderContact() {
-  $("contact").replaceChildren(
+const ROLL = { C: 280, r0: 12, R: 262, squash: 0.82, rot: -0.35 };
+
+function rollGeometry() {
+  const N = status.scroll.turns;
+  const k = (ROLL.R - ROLL.r0) / (2 * Math.PI * N);
+  const cr = Math.cos(ROLL.rot);
+  const sr = Math.sin(ROLL.rot);
+  const pt = (theta) => {
+    const r = ROLL.r0 + k * theta;
+    const x = r * Math.cos(theta);
+    const y = r * Math.sin(theta) * ROLL.squash;
+    return [ROLL.C + x * cr - y * sr, ROLL.C + x * sr + y * cr];
+  };
+  // which turn is nearest a point in svg coordinates
+  const turnAt = (px, py) => {
+    const dx = px - ROLL.C;
+    const dy = py - ROLL.C;
+    const x = dx * cr + dy * sr;
+    const y = (-dx * sr + dy * cr) / ROLL.squash;
+    const r = Math.hypot(x, y);
+    let phi = Math.atan2(y, x);
+    if (phi < 0) phi += 2 * Math.PI;
+    const n = Math.round((r - ROLL.r0 - k * phi) / (2 * Math.PI * k));
+    return n >= 0 && n < N ? n : null;
+  };
+  return { N, k, pt, turnAt };
+}
+
+const rollPaths = new Map();
+
+function spiralPath(t0, t1) {
+  const { pt } = rollGeometry();
+  const a = 2 * Math.PI * t0;
+  const b = 2 * Math.PI * (t1 + 1);
+  const steps = Math.max(32, (t1 - t0 + 1) * 72);
+  let d = "";
+  for (let i = 0; i <= steps; i++) {
+    const [x, y] = pt(a + ((b - a) * i) / steps);
+    d += `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+  }
+  return d;
+}
+
+function renderRoll() {
+  const svg = $("roll-svg");
+  const { N, k, pt } = rollGeometry();
+  const band = (2 * Math.PI * k).toFixed(2); // one turn's width: turns touch, so each stretch reads as one band
+  const secs = status.sections;
+  const dens = secs.map((s) => (s.ours.line_length_m || 0) / Math.max(1, s.turns[1] - s.turns[0] + 1));
+  const maxD = Math.max(1e-9, ...dens);
+  rollPaths.clear();
+  const base = svgEl("g", { class: "turns" });
+  const first = Math.min(...secs.map((s) => s.turns[0]));
+  if (first > 0) base.append(svgEl("path", { d: spiralPath(0, first - 1), class: "ring-dash", "stroke-width": "1.3" }));
+  secs.forEach((s, i) => {
+    const d = spiralPath(s.turns[0], s.turns[1]);
+    rollPaths.set(s.id, d);
+    const p = svgEl("path", { d, "stroke-width": band });
+    if (s.ours.lines > 0) {
+      p.style.stroke = "var(--marker)";
+      p.style.strokeOpacity = (0.3 + 0.7 * (dens[i] / maxD)).toFixed(3);
+    } else {
+      p.classList.add("ring-none");
+    }
+    base.append(p);
+  });
+  // thin gaps where one stretch ends and the next begins
+  const seams = svgEl("g", { class: "seams" });
+  for (const s of secs) seams.append(svgEl("path", { d: spiralPath(s.turns[0] - 0.5, s.turns[0] - 0.5 + 0.999) }));
+  const sel = svgEl("path", { class: "sel", d: rollPaths.get(currentId) || "", "stroke-width": band });
+  const hov = svgEl("path", { class: "hov", id: "roll-hover", d: "", "stroke-width": band });
+  const ticks = svgEl("g", { class: "ticks" });
+  for (const t of [10, 40, 70, 100, N - 1]) {
+    const [x, y] = pt(2 * Math.PI * t + 0.12);
+    const label = svgEl("text", { x: (x + 7).toFixed(1), y: (y - 5).toFixed(1) });
+    label.textContent = t === N - 1 ? `turn ${t}` : String(t);
+    ticks.append(svgEl("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: "2.2" }), label);
+  }
+  svg.replaceChildren(base, seams, sel, hov, ticks);
+}
+
+function sectionForTurn(t) {
+  return status.sections.find((s) => t >= s.turns[0] && t <= s.turns[1]) || null;
+}
+
+{
+  const svg = $("roll-svg");
+  let hot = null;
+  const toSvg = (e) => {
+    const p = svg.createSVGPoint();
+    p.x = e.clientX;
+    p.y = e.clientY;
+    return p.matrixTransform(svg.getScreenCTM().inverse());
+  };
+  const setHot = (id) => {
+    if (hot === id) return;
+    const h = $("roll-hover");
+    if (h) h.setAttribute("d", id ? rollPaths.get(id) || "" : "");
+    svg.classList.toggle("hovering", Boolean(id));
+    hot = id;
+  };
+  svg.addEventListener("pointermove", (e) => {
+    if (!status) return;
+    const { x, y } = toSvg(e);
+    const t = rollGeometry().turnAt(x, y);
+    if (t == null) { setHot(null); hideTip(); return; }
+    const s = sectionForTurn(t);
+    if (!s) { setHot(null); showTip(e, `Turn ${t}: not unrolled yet`); return; }
+    setHot(s.id);
+    showTip(e, s.ours.lines
+      ? `Turns ${s.turns[0]} to ${s.turns[1]}: ${s.ours.lines} text lines, ${s.ours.line_length_m} m. Click to open.`
+      : `Turns ${s.turns[0]} to ${s.turns[1]}: no text lines found. Click to open.`);
+  });
+  svg.addEventListener("pointerleave", () => { setHot(null); hideTip(); });
+  svg.addEventListener("click", (e) => {
+    if (!status) return;
+    const { x, y } = toSvg(e);
+    const t = rollGeometry().turnAt(x, y);
+    const s = t == null ? null : sectionForTurn(t);
+    if (!s) return;
+    hideTip();
+    selectSection(s.id, true);
+    $("lightbox").scrollIntoView({ behavior: smooth, block: "start" });
+  });
+}
+
+function renderRollLedger() {
+  const t = status.totals;
+  $("roll-ledger").replaceChildren(
+    row("Text lines traced", fmt.format(t.lines), { ours: true }),
+    row("Length of writing traced", `${t.line_length_m} m`, { ours: true }),
+    row("Placed in 3D inside the scroll", `${fmt.format(t.points)} points`, { ours: true }),
+    row("Agrees with human layer marks", t.human_checked ? `${t.human_agree} of ${t.human_checked}` : "Not checked", { ours: true, sub: "Not independent: their unrolling was built from these marks." }),
+    row("Independently proven", String(t.proven_independently), { ours: true, sub: "The independent check still has to pass its own control test." })
+  );
+}
+
+/* ---------------- filmstrip ---------------- */
+
+function renderFilmstrip() {
+  $("filmstrip").replaceChildren(
     ...status.sections.map((s) => {
       const has = s.ours.lines > 0;
       const b = el("button", { type: "button", class: "frame", "aria-pressed": String(s.id === currentId),
@@ -109,28 +249,32 @@ function renderContact() {
           el("span", { class: has ? "frame-count" : "frame-count none" }, has ? `${s.ours.lines} lines` : "no text")),
         circle
       );
-      b.addEventListener("click", () => {
-        selectSection(s.id);
-        $("stretch-title").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-      });
+      b.addEventListener("click", () => selectSection(s.id, true));
       return el("li", {}, b);
     })
   );
 }
 
-/* ---------------- section on the lightbox ---------------- */
+/* ---------------- a stretch on the lightbox ---------------- */
 
 const EMPTY_RAW = "The raw X-ray for this stretch is still downloading. It appears here when it arrives.";
 const EMPTY_INK = "The Vesuvius Challenge has not published a readable ink film for this stretch.";
 
-function selectSection(id) {
+function selectSection(id, userPicked) {
   currentId = id;
   const s = status.sections.find((x) => x.id === id);
+  const idx = status.sections.indexOf(s);
   $("stretch-title").textContent = `Turns ${s.turns[0]} to ${s.turns[1]}`;
-  for (const f of document.querySelectorAll("#contact .frame")) f.setAttribute("aria-pressed", "false");
-  document.querySelectorAll("#contact .frame")[status.sections.indexOf(s)]?.setAttribute("aria-pressed", "true");
+  const frames = document.querySelectorAll("#filmstrip .frame");
+  frames.forEach((f, i) => f.setAttribute("aria-pressed", String(i === idx)));
+  const li = frames[idx]?.parentElement;
+  if (li && userPicked) {
+    const strip = $("filmstrip");
+    strip.scrollTo({ left: Math.max(0, li.offsetLeft - strip.clientWidth / 2 + li.clientWidth / 2), behavior: smooth });
+  }
   renderTable();
   renderFindings(s);
+  renderRoll();
   view.w = s.size ? s.size[0] : 0;
   view.h = s.size ? s.size[1] : 0;
   $("raw-tr").textContent = `Turns ${s.turns[0]} to ${s.turns[1]}`;
@@ -201,7 +345,12 @@ async function loadLines(s) {
 }
 
 function showTip(e, text) { const t = $("line-tip"); t.textContent = text; t.hidden = false; moveTip(e); }
-function moveTip(e) { const t = $("line-tip"); t.style.left = `${e.clientX + 14}px`; t.style.top = `${e.clientY + 16}px`; }
+function moveTip(e) {
+  const t = $("line-tip");
+  const x = Math.min(e.clientX + 14, innerWidth - t.offsetWidth - 8);
+  t.style.left = `${x}px`;
+  t.style.top = `${e.clientY + 16}px`;
+}
 function hideTip() { $("line-tip").hidden = true; }
 
 /* ---------------- printed reports ---------------- */
@@ -237,7 +386,7 @@ function renderFindings(s) {
   $("section-facts").replaceChildren(...rows);
 }
 
-/* ---------------- worksheet ---------------- */
+/* ---------------- progress table ---------------- */
 
 function td(text, cls) { return el("td", cls ? { class: cls } : {}, text); }
 
@@ -249,8 +398,8 @@ function renderTable() {
       const tr = el("tr", { tabindex: "0" });
       if (s.id === currentId) tr.className = "current";
       tr.addEventListener("click", () => {
-        selectSection(s.id);
-        $("stretch-title").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+        selectSection(s.id, true);
+        $("lightbox").scrollIntoView({ behavior: smooth, block: "start" });
       });
       tr.addEventListener("keydown", (e) => { if (e.key === "Enter") tr.click(); });
       let lines;
@@ -282,6 +431,7 @@ function renderTable() {
       td(t.human_checked ? `${t.human_agree} of ${t.human_checked}` : "None yet", "ours"),
       td(`${t.proven_independently} proven`, "ours"))
   );
+  renderRollLedger();
 }
 
 /* ---------------- context and log ---------------- */
@@ -334,7 +484,7 @@ function frameWidth() { return bands[0].clientWidth; }
 
 function layoutFrame(refit) {
   const W = frameWidth();
-  const maxH = Math.max(220, Math.round(innerHeight * 0.44));
+  const maxH = Math.max(220, Math.round(innerHeight * 0.42));
   const natural = view.w ? W * (view.h / view.w) : 320;
   view.bandH = Math.round(Math.min(maxH, Math.max(150, natural)));
   for (const b of bands) b.style.setProperty("--band-h", `${view.bandH}px`);
@@ -465,13 +615,30 @@ $("show-lines").addEventListener("change", (e) => {
 });
 new ResizeObserver(() => layoutFrame(false)).observe(bands[0]);
 
-/* the lightbox dimmer, remembered between visits */
-for (const r of document.querySelectorAll('.dimmer input')) {
-  r.checked = r.value === (document.documentElement.dataset.light || "dim");
-  r.addEventListener("change", () => {
-    document.documentElement.dataset.light = r.value;
-    try { localStorage.setItem("lightbox", r.value); } catch { /* private mode */ }
-  });
+/* ---------------- top bar: current section ---------------- */
+{
+  const links = new Map([...document.querySelectorAll(".bar-links a")].map((a) => [a.getAttribute("href").slice(1), a]));
+  const io = new IntersectionObserver((entries) => {
+    for (const en of entries) {
+      if (!en.isIntersecting) continue;
+      for (const [id, a] of links) a.setAttribute("aria-current", String(id === en.target.id));
+    }
+  }, { rootMargin: "-40% 0px -55% 0px" });
+  for (const id of links.keys()) { const sec = $(id); if (sec) io.observe(sec); }
+}
+
+/* ---------------- appearance ---------------- */
+{
+  const saved = (() => { try { return localStorage.getItem("theme"); } catch { return null; } })();
+  const current = saved === "light" || saved === "dark" ? saved : "system";
+  for (const r of document.querySelectorAll('.dimmer input[name="theme"]')) {
+    r.checked = r.value === current;
+    r.addEventListener("change", () => {
+      if (r.value === "system") delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = r.value;
+      try { localStorage.setItem("theme", r.value); localStorage.removeItem("lightbox"); } catch { /* private mode */ }
+    });
+  }
 }
 
 renderHeroMarks();
