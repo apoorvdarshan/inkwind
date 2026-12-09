@@ -3,6 +3,10 @@
   // Deploy with `wrangler deploy` (serves https://inkwind.apoorvdarshan.com).
   "name": "inkwind",
   "compatibility_date": "2026-12-03",
+  // Writes site/sitemap.xml before every deploy.
+  "build": {
+    "command": "python3 make_sitemap.py"
+  },
   "assets": {
     "directory": "site"
   },

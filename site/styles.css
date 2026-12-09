@@ -371,6 +371,17 @@ tfoot td { border-bottom: 0; padding-top: 0.9rem; font-weight: 600; }
 .log time { color: var(--slate); font-family: var(--label); font-variant-numeric: tabular-nums; }
 
 footer { margin-top: 4rem; padding: 1.5rem var(--pad) 3rem; color: var(--slate); font-size: 0.95rem; border-top: 2px solid var(--graphite); }
+.maker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-bottom: 1.25rem; }
+.maker-name { margin: 0; font-family: var(--label); font-size: 1.1rem; color: var(--graphite); }
+.maker-name a { text-decoration: none; font-weight: 600; }
+.maker-name a:hover { text-decoration: underline; }
+.maker-links { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; }
+.maker-links a { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.9rem; border-radius: 999px; background: var(--btn-bg); color: var(--graphite); text-decoration: none; font-family: var(--label); font-weight: 500; font-size: 1rem; }
+.maker-links a:hover { background: var(--btn-hover); }
+.maker-links .ico { width: 1.05em; height: 1.05em; fill: currentColor; flex: none; }
+.maker-links a.kofi { background: #c9252e; color: #fff; }
+.maker-links a.kofi:hover { background: #a91d25; }
+.credit { margin: 0; }
 
 @media (max-width: 980px) {
   .bar { gap: 1rem; }

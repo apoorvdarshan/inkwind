@@ -7,8 +7,9 @@ __pycache__/
 *.jpg
 *.png
 
-# generated site data (images, status)
+# generated site data (images, status) and the sitemap (written on deploy)
 site/data/
+site/sitemap.xml
 
 # report figures are part of the repo
 !docs/figures/**/*.jpg

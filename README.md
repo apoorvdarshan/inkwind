@@ -92,6 +92,8 @@ generation (switch between them on the page). Locally, serve it with
 `python3 -m http.server 6767 --bind 127.0.0.1` in `site/` (it then follows
 running work); `wrangler deploy` publishes it to
 https://inkwind.apoorvdarshan.com (Cloudflare, `wrangler.jsonc`).
+Each deploy first runs `make_sitemap.py`, which writes `site/sitemap.xml`
+(listed in `site/robots.txt`) with the page's last-modified date.
 
 ## License
 
