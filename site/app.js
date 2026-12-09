@@ -9,6 +9,38 @@ const smooth = reduceMotion ? "auto" : "smooth";
 
 let status = null;
 let currentId = null;
+let genId = (() => { try { return localStorage.getItem("gen"); } catch { return null; } })();
+
+/* which published unrolling the page shows; every section reads status.sections etc. */
+function applyGen() {
+  const gens = status.generations || [];
+  if (!gens.length) return;
+  const g = gens.find((x) => x.id === genId) || gens.find((x) => x.id === status.default_gen) || gens[0];
+  genId = g.id;
+  status.gen = g;
+  status.sections = g.sections;
+  status.totals = g.totals;
+  status.ct_check = g.ct_check;
+}
+
+function renderGenSwitch() {
+  const gens = status.generations || [];
+  const box = $("gen-switch");
+  box.hidden = gens.length < 2;
+  if (gens.length < 2) return;
+  box.replaceChildren(el("span", { class: "gen-label" }, "Unrolling"), ...gens.map((g) => {
+    const b = el("button", { type: "button", role: "radio", "aria-checked": String(g.id === genId) }, `${g.short}`);
+    b.title = `The Vesuvius Challenge's unrolling of ${g.label}`;
+    b.addEventListener("click", () => {
+      if (g.id === genId) return;
+      genId = g.id;
+      try { localStorage.setItem("gen", g.id); } catch {}
+      applyGen();
+      render();
+    });
+    return b;
+  }));
+}
 const view = { s: 1, tx: 0, ty: 0, w: 0, h: 0, fit: 1, home: 1, bandH: 320 };
 const linesCache = new Map();
 
@@ -36,6 +68,7 @@ async function load() {
     const next = await res.json();
     const changed = !status || next.updated !== status.updated;
     status = next;
+    applyGen();
     if (changed) render();
   } catch (err) {
     $("summary").textContent = `Could not read progress (${err.message}). Start the local server and reload.`;
@@ -47,6 +80,8 @@ function render() {
   renderFilmstrip();
   renderTable();
   renderCheck();
+  renderGenSwitch();
+  renderCompare();
   renderContext();
   renderLog();
   const keep = currentId && status.sections.find((s) => s.id === currentId);
@@ -508,6 +543,29 @@ function renderCheck() {
           (x.estimate == null ? "." : `, which rounds to ${Math.round(x.estimate)}.`)),
         el("span", { class: "made" }, x.source === "ours" ? "Made by us, cut from the Vesuvius Challenge X-ray" : "Vesuvius Challenge label, cut from their X-ray by us")));
   }));
+}
+
+function renderCompare() {
+  const gens = status.generations || [];
+  $("gen-compare").hidden = gens.length < 2;
+  if (gens.length < 2) return;
+  const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : "-");
+  const rows = [
+    ["Text lines our tool traced", (g) => `${fmt.format(g.totals.lines)} (${g.totals.line_length_m} m)`],
+    ["Points placed in 3D", (g) => fmt.format(g.totals.points)],
+    ["X-ray model agrees with our turn counts", (g) => g.totals.ct_pairs ? `${pct(g.totals.ct_agree, g.totals.ct_pairs)} of ${fmt.format(g.totals.ct_pairs)}` : "Not checked yet"],
+    ["X-ray model agrees with the unrolling's own turn counts, random places", (g) => {
+      const r = g.ct_check && g.ct_check.twins && g.ct_check.twins.random_twin;
+      return r ? `${Math.round(r.pct)}% of ${fmt.format(r.pairs)}` : "Not checked yet";
+    }],
+    ["Places where two turns pinch within 30 µm", (g) => {
+      const p = g.quality && g.quality.pinches;
+      return p ? `${fmt.format(p.clusters)} (${p.area_mm2} mm²)` : "Not checked yet";
+    }],
+  ];
+  const head = el("tr", {}, el("th", { scope: "col" }, ""), ...gens.map((g) => el("th", { scope: "col" }, g.label)));
+  $("gen-table").replaceChildren(el("thead", {}, head), el("tbody", {}, ...rows.map(([label, f]) =>
+    el("tr", {}, el("th", { scope: "row" }, label), ...gens.map((g) => el("td", { class: "ours" }, f(g)))))));
 }
 
 /* ---------------- context and log ---------------- */

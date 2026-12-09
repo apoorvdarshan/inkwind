@@ -28,13 +28,12 @@ import numpy as np
 import tifffile
 
 from ctlib import LASAGNA_COS, RemoteZarr, Umbilicus
-from export_pcl import bilinear
+from export_pcl import bilinear, bridge_row_gaps
 from lasagna_check import MIN_EXT_L0, OFFSET_L0, VARIANTS, count
 
 HOME = Path.home() / "vesuvius"
-DATA = HOME / "data" / "PHercParis4" / "gen0623"
-WORK = HOME / "work" / "gen0623"
 SPIRAL = HOME / "data" / "PHercParis4" / "spiral"
+DATA = WORK = None   # set from --gen in main()
 
 
 class Mesh:
@@ -43,6 +42,7 @@ class Mesh:
         x, y, z = (tifffile.imread(d / f"{a}.tif").astype(np.float32) for a in "xyz")
         self.valid = (x != -1) & np.isfinite(x) & np.isfinite(y) & np.isfinite(z)
         self.xyz = np.stack([x, y, z], axis=-1)
+        bridge_row_gaps(self.xyz, self.valid)
         self.h, self.w = x.shape
 
     def at(self, r: np.ndarray, c: np.ndarray):
@@ -127,10 +127,16 @@ def line_pairs_rc(seg: str, umb: Umbilicus, ks=(1, 2, 3), step_turns: float = 0.
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--check", default=str(HOME / "work" / "lasagna-check.json"), help="lasagna_check.py output, to pick segments")
+    ap.add_argument("--gen", default="gen0623", help="generation folder under data/PHercParis4 and work/")
+    ap.add_argument("--check", default=None, help="lasagna_check.py output, to pick segments (default WORK/<gen>/lasagna-check.json)")
     ap.add_argument("--random-per-pair", type=int, default=3)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
+    global DATA, WORK
+    DATA = HOME / "data" / "PHercParis4" / args.gen
+    WORK = HOME / "work" / args.gen
+    if args.check is None:
+        args.check = str(WORK / "lasagna-check.json")
 
     umb = Umbilicus(SPIRAL / "umbilicus.json")
     zr = RemoteZarr(LASAGNA_COS, level=3, level_scale=8)
@@ -165,7 +171,8 @@ def main() -> None:
                 if q is None:
                     continue
                 groups["random_twin"].append({"source": "random_twin", "segment": seg, "collection": f"random_{len(groups['random_twin'])}",
-                                              "k": p["k"], "p": p0[0].tolist(), "q": q.tolist(), "matched_to": p["collection"]})
+                                              "k": p["k"], "p": p0[0].tolist(), "q": q.tolist(), "matched_to": p["collection"],
+                                              "rc": [r0, c0]})
                 got += 1
         print(f"{seg}: {len(lp)} line pairs, twins so far row {len(groups['row_twin'])} random {len(groups['random_twin'])} "
               f"({time.time() - t0:.0f} s)", flush=True)

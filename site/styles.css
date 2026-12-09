@@ -384,6 +384,18 @@ footer { margin-top: 4rem; padding: 1.5rem var(--pad) 3rem; color: var(--slate);
   .marks polyline { stroke-dashoffset: 0; }
 }
 
+/* ---------- which unrolling ---------- */
+.gen-switch { display: inline-flex; align-items: center; gap: 0.25rem; margin: 0 0 1rem; padding: 0.2rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--btn-bg); font-family: var(--label); }
+.gen-switch .gen-label { padding: 0 0.55rem 0 0.6rem; color: var(--slate); font-size: 0.9rem; }
+.gen-switch button { font: inherit; font-weight: 500; font-size: 0.95rem; color: var(--graphite); background: none; border: 0; border-radius: 999px; padding: 0.25rem 0.85rem; cursor: pointer; }
+.gen-switch button[aria-checked="true"] { background: var(--graphite); color: var(--box); }
+.gen-compare { margin-top: 3rem; }
+.gen-compare h3 { margin-bottom: 0.4rem; }
+.gen-compare .note { margin-bottom: 1rem; }
+#gen-table th[scope="row"] { font-weight: 400; color: var(--graphite); white-space: normal; padding-right: 2rem; border-bottom: 1px solid var(--rule); }
+#gen-table td { text-align: right; }
+#gen-table thead th:not(:first-child) { text-align: right; }
+
 /* ---------- the X-ray check ---------- */
 .check-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(2rem, 5vw, 5rem); align-items: start; }
 .check-text p { margin: 0 0 1rem; max-width: 60ch; }

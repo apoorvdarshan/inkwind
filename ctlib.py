@@ -35,6 +35,8 @@ LASAGNA_COS = (f"{OPEN_DATA}/PHercParis4/representations/predictions/lasagna/"
                "20260411134726-lasagna-20260419180421-L2/"
                "PHercParis4-20260411134726-las-sd2-5b17ff6c_cos.ome.zarr")
 RAW_CT = f"{OPEN_DATA}/PHercParis4/volumes/20260411134726-2.400um-0.2m-78keV-masked.zarr"
+INK_3D = (f"{OPEN_DATA}/PHercParis4/representations/predictions/ink-3d/"
+          "20260411134726-ink3d-20260428123845-v3-78k-fullsup.zarr")   # level n = 2.4 um x 2^n
 
 
 def _get(url: str, timeout: float = 60.0, tries: int = 4) -> bytes | None:
@@ -151,6 +153,31 @@ class RemoteZarr:
             src = self.chunk(ck)[a[0] - k0[0]:b[0] - k0[0], a[1] - k0[1]:b[1] - k0[1], a[2] - k0[2]:b[2] - k0[2]]
             out[a[0] - lo[0]:b[0] - lo[0], a[1] - lo[1]:b[1] - lo[1], a[2] - lo[2]:b[2] - lo[2]] = src
         return out, lo
+
+    def gather(self, zyx_l0: np.ndarray, workers: int = 16) -> np.ndarray:
+        """Nearest-voxel values at many level-0 points, read chunk by chunk
+        (no dense region is assembled, so the points may be spread widely)."""
+        p = np.rint(np.asarray(zyx_l0, float) / self.scale).astype(np.int64)
+        out = np.full(len(p), self.fill, dtype=self.dtype)
+        inside = np.all((p >= 0) & (p < np.array(self.shape)), axis=1)
+        idx = np.flatnonzero(inside)
+        if not len(idx):
+            return out
+        c = np.array(self.chunks)
+        ck = p[idx] // c
+        nb = np.array(self.shape) // c + 1
+        code = (ck[:, 0] * nb[1] + ck[:, 1]) * nb[2] + ck[:, 2]
+        order = np.argsort(code, kind="stable")
+        code, idx = code[order], idx[order]
+        starts = np.r_[0, np.flatnonzero(np.diff(code)) + 1]
+        ends = np.r_[starts[1:], len(code)]
+        keys = [tuple(int(v) for v in p[idx[a]] // c) for a in starts]
+        self.prefetch(keys, workers=workers)
+        for key, a, b in zip(keys, starts, ends):
+            sel = idx[a:b]
+            loc = p[sel] - np.array(key) * c
+            out[sel] = self.chunk(key)[loc[:, 0], loc[:, 1], loc[:, 2]]
+        return out
 
     def sample(self, zyx_l0: np.ndarray, order: int = 1) -> np.ndarray:
         """Values at level-0 coordinates (N, 3), trilinear by default."""

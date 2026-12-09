@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Semi+Condensed:wght@400;500;600&family=GFS+Didot&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20">
+<link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
 <svg class="defs" aria-hidden="true" focusable="false">
@@ -70,6 +70,7 @@
     </figure>
     <div class="roll-text">
       <h2 id="roll-title">The roll, turn by turn</h2>
+      <div class="gen-switch" id="gen-switch" role="radiogroup" aria-label="Which unrolling to show" hidden></div>
       <p class="note">This is Scroll 1 the way the X-rays see it: one sheet of papyrus wound 130 times around its centre. Each band is a stretch the Vesuvius Challenge has unrolled by computer. The deeper the red, the more text our tool found there. Hover a band to see it, click to open it on the lightbox.</p>
       <ul class="legend">
         <li><span class="sw sw-red" aria-hidden="true"></span><span>Text lines our tool found</span></li>
@@ -172,6 +173,11 @@
         <dl class="report" id="check-facts"></dl>
       </div>
     </div>
+    <div class="gen-compare" id="gen-compare" hidden>
+      <h3>The two unrollings, side by side</h3>
+      <p class="note">The Vesuvius Challenge has published two computer unrollings of this scroll. The same tools ran on both.</p>
+      <div class="table-wrap"><table id="gen-table"></table></div>
+    </div>
     <div class="cards-head">
       <h3>Look for yourself</h3>
       <p class="note">Each card is a cut through the raw X-ray, stood on end so the layers run up and down. The yellow rings are the two points and the red line joins them. Each thin blue line is one turn by the model's count. Click a card to see it full size.</p>
@@ -207,6 +213,6 @@
 <footer>
   <p>Scans, films and photo: Vesuvius Challenge open data, licensed CC BY-NC 4.0. Red marks: our tool. This page runs only on this Mac and refreshes itself while work runs.</p>
 </footer>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>

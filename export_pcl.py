@@ -20,12 +20,20 @@ Coordinate chain (checked on PHercParis4 w010-027):
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 import json
 import time
 
 import numpy as np
 import tifffile
 from scipy.spatial import cKDTree
+import uuid
+
+# Collections get stable UUIDs, uuid5(INKWIND_NS, "<segment>:<collection name>"),
+# so the files ingest into a VC object store without --derive-uuids and a
+# re-export maps to the same identities.
+INKWIND_NS = uuid.UUID("5f0c6a52-3b7e-5d1a-9c39-6b1f2a7e4d10")
+SCAN_VOLUME = "20260411134726"   # PHerc. Paris. 4, 2.4 um, 78 keV: the volume the meshes are in
 
 
 def bilinear(grid: np.ndarray, valid: np.ndarray, r: np.ndarray, c: np.ndarray):
@@ -41,6 +49,42 @@ def bilinear(grid: np.ndarray, valid: np.ndarray, r: np.ndarray, c: np.ndarray):
     out = (grid[r0c, c0c] * (1 - fr) * (1 - fc) + grid[r0c + 1, c0c] * fr * (1 - fc)
            + grid[r0c, c0c + 1] * (1 - fr) * fc + grid[r0c + 1, c0c + 1] * fr * fc)
     return out, ok & v4
+
+
+def bridge_row_gaps(xyz: np.ndarray, valid: np.ndarray, max_gap: int = 10, tol: float = 0.1) -> int:
+    """Fill short runs of invalid cells inside mesh rows, in place, by linear
+    interpolation, but only where the cells on both sides sit as far apart as
+    the missing cells would have put them (within tol). Some published tifxyz
+    meshes have whole columns written as invalid on an otherwise continuous
+    surface (20260623143441-w038-045: 71 stripes, each exactly 8 cells wide,
+    across which the 3D spacing matches 9 cell steps to +-3%); the ink render
+    is blank in those columns too, but the lines of writing on either side
+    line up. Returns the number of cells filled."""
+    h, w = valid.shape
+    sample = valid[::25, 1:] & valid[::25, :-1]
+    steps = np.linalg.norm(np.diff(xyz[::25], axis=1), axis=-1)[sample]
+    if not len(steps):
+        return 0
+    step = float(np.median(steps))
+    filled = 0
+    for r in range(h):
+        inv = ~valid[r]
+        if not inv.any():
+            continue
+        d = np.diff(np.r_[0, inv.astype(np.int8), 0])
+        starts, ends = np.flatnonzero(d == 1), np.flatnonzero(d == -1)
+        for s0, e0 in zip(starts, ends):
+            g = e0 - s0
+            if s0 == 0 or e0 >= w or g > max_gap:
+                continue
+            a, b = xyz[r, s0 - 1], xyz[r, e0]
+            if abs(np.linalg.norm(b - a) / ((g + 1) * step) - 1) > tol:
+                continue
+            t = (np.arange(1, g + 1) / (g + 1))[:, None]
+            xyz[r, s0:e0] = a + t * (b - a)
+            valid[r, s0:e0] = True
+            filled += g
+    return filled
 
 
 class Umbilicus:
@@ -66,9 +110,12 @@ def main() -> None:
     ap.add_argument("--mesh-px", type=float, default=20.0, help="full-res pixels per mesh cell")
     ap.add_argument("--step-pitch", type=float, default=0.25, help="point spacing in line pitches")
     ap.add_argument("--level-div", type=float, default=4.0, help="mesh voxels per output voxel")
+    ap.add_argument("--volume", default=SCAN_VOLUME, help="open-data volume id the mesh coordinates are in")
     ap.add_argument("--max-step-factor", type=float, default=3.0,
                     help="split a strip where a 3D step exceeds this x the median step")
     ap.add_argument("--min-points", type=int, default=6)
+    ap.add_argument("--bridge-gaps", type=int, default=10,
+                    help="fill invalid runs up to this many cells inside a mesh row when the surface is continuous across them (0 = off)")
     ap.add_argument("--umbilicus", default=None, help="umbilicus.json in output-frame voxels")
     ap.add_argument("--human", nargs="*", default=[], help="annotation JSONs (output-frame voxels)")
     ap.add_argument("--near-vox", type=float, default=6.0,
@@ -86,6 +133,10 @@ def main() -> None:
     z = tifffile.imread(f"{args.mesh_dir}/z.tif").astype(np.float64)
     valid = (x != -1) & np.isfinite(x) & np.isfinite(y) & np.isfinite(z)
     xyz = np.stack([x, y, z], axis=-1)
+    if args.bridge_gaps:
+        n = bridge_row_gaps(xyz, valid, args.bridge_gaps)
+        if n:
+            print(f"bridged {n} invalid mesh cells on continuous surface ({100 * n / valid.size:.2f}% of the grid)")
 
     # strips: map each line to 3D, split at mesh holes and at implausible jumps
     strips = []
@@ -134,6 +185,7 @@ def main() -> None:
 
     collections = {}
     now_ms = int(time.time() * 1000)
+    segment = Path(args.mesh_dir).resolve().parent.name
     pid = 1
     for sid, s in enumerate(strips, start=1):
         points = {}
@@ -141,15 +193,20 @@ def main() -> None:
             points[str(pid)] = {"p": [round(float(q[0]), 3), round(float(q[1]), 3), round(float(q[2]), 3)],
                                 "wind_a": None, "creation_time": now_ms}
             pid += 1
+        name = f"inkline_{s['line']:04d}_{sid:04d}"
         collections[str(sid)] = {
-            "name": f"inkline_{s['line']:04d}_{sid:04d}",
+            "uuid": str(uuid.uuid5(INKWIND_NS, f"{segment}:{name}")),
+            "name": name,
             "color": [1.0, 0.55, 0.0],
             "metadata": {"winding_is_absolute": False, "source": "inkwind text line",
-                         "mean_prominence": round(s["prom"], 2)},
+                         "segment": segment, "mean_prominence": round(s["prom"], 2)},
             "points": points,
         }
     with open(f"{args.out_prefix}-same_windings.json", "w") as f:
-        json.dump({"vc_pointcollections_json_version": "1", "collections": collections}, f)
+        # stored XYZ = volume voxel XYZ x scale_factor (VC object store convention)
+        json.dump({"vc_pointcollections_json_version": "1",
+                   "coordinates": {"volume_uuid": args.volume, "scale_factor": 1.0 / args.level_div},
+                   "collections": collections}, f)
     # sidecar: each point's position on the mesh grid (row, col), in the same order,
     # so checks can follow the fitted surface itself from any line point
     with open(f"{args.out_prefix}-mesh_rc.json", "w") as f:

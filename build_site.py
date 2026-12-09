@@ -22,16 +22,31 @@ from PIL import Image, ImageDraw
 Image.MAX_IMAGE_PIXELS = None
 
 HOME = Path.home() / "vesuvius"
-DATA = HOME / "data" / "PHercParis4" / "gen0623"
-WORK = HOME / "work" / "gen0623"
 SITE = Path(__file__).resolve().parent / "site"
 OUT = SITE / "data"
 WEB_REDUCE = 3            # ds8 -> ds24 for the web
 UM_PER_FULL_PX = 2.4      # full-resolution render pixel = 2.4 um on the papyrus
 LINE_RGBA = (91, 141, 239, 235)
-CT_REPORT = HOME / "work" / "lasagna-report.json"    # lasagna_report.py
-CT_TWINS = HOME / "work" / "lasagna-twins.json"      # fit_twins.py
-CARDS = OUT / "cards"                                # pair_cards.py writes here
+
+
+class Gen:
+    """One published generation of the spiral unrolling (a set of segments)."""
+
+    def __init__(self, gid: str, label: str, short: str):
+        self.id, self.label, self.short = gid, label, short
+        self.data = HOME / "data" / "PHercParis4" / gid
+        self.work = HOME / "work" / gid
+        self.out = OUT / gid                     # web files of this generation
+        self.url = f"data/{gid}"
+        self.ct_report = self.work / "lasagna-report.json"    # lasagna_report.py
+        self.ct_twins = self.work / "lasagna-twins.json"      # fit_twins.py
+        self.cards = self.out / "cards"                       # pair_cards.py --out here
+        self._twins = None
+
+
+GENS = [Gen("gen0701", "1 July 2026", "1 July"), Gen("gen0623", "23 June 2026", "23 June")]   # newest first
+DEFAULT_GEN = os.environ.get("INKWIND_GEN", "gen0701")
+HERO_GEN = GENS[1]                   # the opening film is cut from a June stretch
 
 SCROLL = {
     "name": "PHerc. Paris. 4",
@@ -144,7 +159,7 @@ HERO_W = 2600
 
 
 def hero_text() -> None:
-    src = DATA / HERO_SEG / "ink-2.4um-ds8.jpg"
+    src = HERO_GEN.data / HERO_SEG / "ink-2.4um-ds8.jpg"
     dst = OUT / "hero-text.jpg"
     if not src.exists() or (dst.exists() and dst.stat().st_mtime > Path(__file__).stat().st_mtime and not newer(src, dst)):
         return
@@ -156,7 +171,7 @@ def hero_text() -> None:
 
 def hero_lines() -> None:
     """Our real traced lines that fall inside the hero text band, in band pixels."""
-    tracks = WORK / f"{HERO_SEG}-tracks.json"
+    tracks = HERO_GEN.work / f"{HERO_SEG}-tracks.json"
     dst = OUT / "hero-lines.json"
     if not tracks.exists() or (dst.exists() and dst.stat().st_mtime > Path(__file__).stat().st_mtime and not newer(tracks, dst)):
         return
@@ -179,22 +194,18 @@ def hero_lines() -> None:
     dst.write_text(json.dumps({"w": HERO_W, "h": h, "lines": lines}, separators=(",", ":")))
 
 
-def ct_report() -> dict | None:
-    return json.loads(CT_REPORT.read_text()) if CT_REPORT.exists() else None
+def ct_report(g: Gen) -> dict | None:
+    return json.loads(g.ct_report.read_text()) if g.ct_report.exists() else None
 
 
-_TWINS: dict | None = None
-
-
-def twin_stats() -> dict:
+def twin_stats(g: Gen) -> dict:
     """Agreement per group (line, row_twin, random_twin), overall and per segment."""
-    global _TWINS
-    if _TWINS is None:
-        _TWINS = {"all": {}, "per_segment": {}}
-        if CT_TWINS.exists():
-            tw = json.loads(CT_TWINS.read_text())
+    if g._twins is None:
+        g._twins = {"all": {}, "per_segment": {}}
+        if g.ct_twins.exists():
+            tw = json.loads(g.ct_twins.read_text())
             v = tw.get("variant", "vote5_hilbert")
-            for g, rows in tw["groups"].items():
+            for grp, rows in tw["groups"].items():
                 for key, sel in [("all", rows)] + [(seg, [r for r in rows if r.get("segment") == seg])
                                                    for seg in sorted({r.get("segment") for r in rows})]:
                     m = [r for r in sel if r.get(v) is not None]
@@ -203,15 +214,15 @@ def twin_stats() -> dict:
                     st = {"pairs": len(m), "agree": int(sum(round(r[v]) == r["k"] for r in m))}
                     st["pct"] = round(100 * st["agree"] / st["pairs"], 1)
                     if key == "all":
-                        _TWINS["all"][g] = st
+                        g._twins["all"][grp] = st
                     else:
-                        _TWINS["per_segment"].setdefault(key, {})[g] = st
-    return _TWINS
+                        g._twins["per_segment"].setdefault(key, {})[grp] = st
+    return g._twins
 
 
-def ct_summary() -> dict | None:
+def ct_summary(g: Gen) -> dict | None:
     """Headline numbers of the CT check, its controls and the picture cards."""
-    rep = ct_report()
+    rep = ct_report(g)
     if not rep:
         return None
     h, o = rep["human"], rep["ours"]
@@ -225,20 +236,30 @@ def ct_summary() -> dict | None:
                  "difference_pts": o["difference_pts"], "difference_ci": o["difference_ci"],
                  "lines": o["lines"], "by_k": o["by_k"]},
     }
-    if twin_stats()["all"]:
-        out["twins"] = twin_stats()["all"]
+    if twin_stats(g)["all"]:
+        out["twins"] = twin_stats(g)["all"]
     cards = []
-    for idx in sorted(CARDS.glob("*.json")) if CARDS.exists() else []:
+    for idx in sorted(g.cards.glob("*.json")) if g.cards.exists() else []:
         d = json.loads(idx.read_text())
         for c in d["cards"]:
-            cards.append({**c, "src": f"data/cards/{c['file']}", "group": idx.stem, "estimate": c.get(d["variant"])})
+            cards.append({**c, "src": f"{g.url}/cards/{c['file']}", "group": idx.stem, "estimate": c.get(d["variant"])})
     out["cards"] = cards
     return out
 
 
-def section_stats(seg: str) -> dict:
+def quality(g: Gen) -> dict:
+    """Fit-quality numbers of a generation that do not depend on our lines."""
+    q: dict = {}
+    ov = sorted(g.work.glob("*-overlaps.json"))
+    if ov:
+        cl = [c for f in ov for c in json.loads(f.read_text())["clusters"]]
+        q["pinches"] = {"stretches": len(ov), "clusters": len(cl), "area_mm2": round(sum(c["area_mm2"] for c in cl), 2)}
+    return q
+
+
+def section_stats(g: Gen, seg: str) -> dict:
     s: dict = {}
-    tracks = WORK / f"{seg}-tracks.json"
+    tracks = g.work / f"{seg}-tracks.json"
     if tracks.exists():
         tr = json.loads(tracks.read_text())
         full_per_work = 8 * tr["ds"]
@@ -246,7 +267,7 @@ def section_stats(seg: str) -> dict:
         s["lines"] = len(tr["tracks"])
         s["line_length_m"] = round(sum(lens) * full_per_work * UM_PER_FULL_PX * 1e-6, 2)
         s["pitch_mm"] = round(tr["pitch_px"] * full_per_work * UM_PER_FULL_PX * 1e-3, 2)
-    pcl = WORK / f"{seg}-inkwind-same_windings.json"
+    pcl = g.work / f"{seg}-inkwind-same_windings.json"
     if pcl.exists():
         d = json.loads(pcl.read_text())
         n_points = sum(len(c["points"]) for c in d["collections"].values())
@@ -254,24 +275,73 @@ def section_stats(seg: str) -> dict:
             s["placed_3d"] = True
             s["strips"] = len(d["collections"])
             s["points"] = n_points
-    stats = WORK / f"{seg}-inkwind-stats.json"
+    stats = g.work / f"{seg}-inkwind-stats.json"
     if stats.exists():
         st = json.loads(stats.read_text())
         s["wrap_strips"] = st.get("strips_wrapping_one_turn")
         s["median_turns"] = st.get("median_turns")
-    val = WORK / f"{seg}-inkwind-validation.json"
+    val = g.work / f"{seg}-inkwind-validation.json"
     if val.exists():
         v = json.loads(val.read_text())
         s["human_check"] = {"checked": v.get("pairs_checked", 0), "agree": v.get("pairs_agree", 0)}
-    rep = ct_report()
+    rep = ct_report(g)
     if rep and seg in rep.get("per_segment", {}):
         c = rep["per_segment"][seg]
         s["ct_check"] = {"pairs": c["pairs"], "agree": c["agree"], "observed_pct": c["observed_pct"],
                          "expected_pct": c["expected_pct"], "lines": c["lines"]}
-        rt = twin_stats()["per_segment"].get(seg, {}).get("row_twin")
+        rt = twin_stats(g)["per_segment"].get(seg, {}).get("row_twin")
         if rt:
             s["ct_check"]["row_twin"] = rt
     return s
+
+
+def build_gen(g: Gen) -> dict | None:
+    if not (g.data / "chunks.txt").exists():
+        return None
+    chunks = [c.strip() for c in (g.data / "chunks.txt").read_text().split() if c.strip()]
+    sections = []
+    for seg in chunks:
+        m = re.search(r"w(\d{3})-(\d{3})$", seg)
+        if not m:
+            continue
+        sid = f"w{m.group(1)}-{m.group(2)}"
+        base = g.out / "sections" / sid
+        raw = web_image(g.data / seg / "raw-2.4um-ds8.jpg", base / "raw.jpg")
+        ink = web_image(g.data / seg / "ink-2.4um-ds8.jpg", base / "ink.jpg")
+        size = ink or raw
+        if size and ink:
+            lines_json(g.work / f"{seg}-tracks.json", base / "lines.json", size)
+        has_thumb = thumb(g.data / seg / "ink-2.4um-ds8.jpg", base / "thumb.jpg") or \
+            thumb(g.data / seg / "raw-2.4um-ds8.jpg", base / "thumb.jpg")
+        sections.append({
+            "id": sid,
+            "turns": [int(m.group(1)), int(m.group(2))],
+            "segment": seg,
+            "size": list(size) if size else None,
+            "images": {
+                "raw": f"{g.url}/sections/{sid}/raw.jpg" if raw else None,
+                "ink": f"{g.url}/sections/{sid}/ink.jpg" if ink else None,
+                "lines": f"{g.url}/sections/{sid}/lines.json" if (base / "lines.json").exists() else None,
+                "thumb": f"{g.url}/sections/{sid}/thumb.jpg" if has_thumb else None,
+            },
+            "ours": section_stats(g, seg),
+        })
+    ours = [s["ours"] for s in sections]
+    totals = {
+        "sections": len(sections),
+        "sections_with_lines": sum(1 for o in ours if o.get("lines")),
+        "lines": sum(o.get("lines", 0) for o in ours),
+        "line_length_m": round(sum(o.get("line_length_m", 0) for o in ours), 1),
+        "sections_placed_3d": sum(1 for o in ours if o.get("placed_3d")),
+        "points": sum(o.get("points", 0) for o in ours),
+        "human_checked": sum(o.get("human_check", {}).get("checked", 0) for o in ours),
+        "human_agree": sum(o.get("human_check", {}).get("agree", 0) for o in ours),
+        "ct_pairs": sum(o.get("ct_check", {}).get("pairs", 0) for o in ours),
+        "ct_agree": sum(o.get("ct_check", {}).get("agree", 0) for o in ours),
+    }
+    print(f"{g.id}: {totals}")
+    return {"id": g.id, "label": g.label, "short": g.short, "sections": sections, "totals": totals,
+            "ct_check": ct_summary(g), "quality": quality(g)}
 
 
 def main() -> None:
@@ -286,65 +356,25 @@ def main() -> None:
         log.append({"time": dt.datetime.now().astimezone().isoformat(timespec="minutes"), "text": args.log})
         log_path.write_text(json.dumps(log, indent=1))
 
-    chunks = [c.strip() for c in (DATA / "chunks.txt").read_text().split() if c.strip()]
-    sections = []
-    for seg in chunks:
-        m = re.search(r"w(\d{3})-(\d{3})$", seg)
-        if not m:
-            continue
-        sid = f"w{m.group(1)}-{m.group(2)}"
-        base = OUT / "sections" / sid
-        raw = web_image(DATA / seg / "raw-2.4um-ds8.jpg", base / "raw.jpg")
-        ink = web_image(DATA / seg / "ink-2.4um-ds8.jpg", base / "ink.jpg")
-        size = ink or raw
-        if size and ink:
-            lines_json(WORK / f"{seg}-tracks.json", base / "lines.json", size)
-        has_thumb = thumb(DATA / seg / "ink-2.4um-ds8.jpg", base / "thumb.jpg") or \
-            thumb(DATA / seg / "raw-2.4um-ds8.jpg", base / "thumb.jpg")
-        sections.append({
-            "id": sid,
-            "turns": [int(m.group(1)), int(m.group(2))],
-            "segment": seg,
-            "size": list(size) if size else None,
-            "images": {
-                "raw": f"data/sections/{sid}/raw.jpg" if raw else None,
-                "ink": f"data/sections/{sid}/ink.jpg" if ink else None,
-                "lines": f"data/sections/{sid}/lines.json" if (base / "lines.json").exists() else None,
-                "thumb": f"data/sections/{sid}/thumb.jpg" if has_thumb else None,
-            },
-            "ours": section_stats(seg),
-        })
-        print(f"{sid}: raw {'ok' if raw else '-'} ink {'ok' if ink else '-'} "
-              f"lines {sections[-1]['ours'].get('lines', '-')}")
-
+    gens = [b for b in (build_gen(g) for g in GENS) if b]
     hero_text()
     hero_lines()
-    ours = [s["ours"] for s in sections]
-    totals = {
-        "sections": len(sections),
-        "sections_with_lines": sum(1 for o in ours if o.get("lines")),
-        "lines": sum(o.get("lines", 0) for o in ours),
-        "line_length_m": round(sum(o.get("line_length_m", 0) for o in ours), 1),
-        "sections_placed_3d": sum(1 for o in ours if o.get("placed_3d")),
-        "points": sum(o.get("points", 0) for o in ours),
-        "human_checked": sum(o.get("human_check", {}).get("checked", 0) for o in ours),
-        "human_agree": sum(o.get("human_check", {}).get("agree", 0) for o in ours),
-        "ct_pairs": sum(o.get("ct_check", {}).get("pairs", 0) for o in ours),
-        "ct_agree": sum(o.get("ct_check", {}).get("agree", 0) for o in ours),
-    }
+    default = next((b for b in gens if b["id"] == DEFAULT_GEN), gens[0])
     status = {
         "updated": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "scroll": SCROLL,
         "challenge": CHALLENGE,
-        "sections": sections,
-        "totals": totals,
-        "ct_check": ct_summary(),
+        "generations": gens,
+        "default_gen": default["id"],
+        # the default generation's view, for readers that ignore "generations"
+        "sections": default["sections"],
+        "totals": default["totals"],
+        "ct_check": default["ct_check"],
         "log": log[-40:],
     }
     tmp = OUT / "status.json.tmp"
     tmp.write_text(json.dumps(status, indent=1))
     os.replace(tmp, OUT / "status.json")
-    print(f"status.json: {totals}")
 
 
 if __name__ == "__main__":
