@@ -20,3 +20,7 @@ site/data/
 !.dev.vars.example
 .env*
 !.env.example
+
+# site icons
+!site/favicon-32.png
+!site/apple-touch-icon.png
